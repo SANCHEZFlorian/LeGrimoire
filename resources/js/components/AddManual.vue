@@ -5,6 +5,79 @@
       Inscrivez une œuvre et son édition dans les archives de <strong>THE Bibliothèque</strong>, puis ajoutez votre exemplaire personnalisé à votre carnet.
     </p>
 
+    <!-- ══ BLOC AUTO-COMPLÉTION & RECHERCHE EN LIGNE (GOOGLE BOOKS & ISBN) ══ -->
+    <div class="form-card-section autocomplete-section">
+      <div class="autocomplete-header">
+        <div class="autocomplete-icon-wrap">
+          <Icon name="PhSparkle" weight="fill" class="sparkle-icon" />
+        </div>
+        <div>
+          <h2 class="section-title">Recherche & Auto-complétion Magique</h2>
+          <p class="section-desc">Saisissez un titre, un auteur ou un numéro ISBN pour pré-remplir instantanément la fiche de lecture.</p>
+        </div>
+      </div>
+
+      <div class="autocomplete-input-row">
+        <div class="search-input-wrap">
+          <Icon name="PhMagnifyingGlass" weight="bold" class="search-input-icon" />
+          <input
+            type="text"
+            v-model="apiSearchQuery"
+            placeholder="Rechercher par titre, auteur ou code ISBN (ex: 9782747014403)..."
+            @keydown.enter.prevent="searchGoogleBooks"
+          />
+          <button v-if="apiSearchQuery" type="button" class="clear-search-btn" @click="apiSearchQuery = ''">
+            <Icon name="PhX" weight="bold" />
+          </button>
+        </div>
+        <button
+          type="button"
+          class="btn-search-api"
+          :disabled="isSearchingApi || !apiSearchQuery.trim()"
+          @click="searchGoogleBooks"
+        >
+          <Icon name="PhMagnifyingGlass" weight="bold" />
+          <span>{{ isSearchingApi ? 'Recherche...' : 'Rechercher' }}</span>
+        </button>
+      </div>
+
+      <!-- Erreur ou Alerte feedback -->
+      <div v-if="feedbackError" class="import-error-banner">
+        <Icon name="PhWarningCircle" weight="fill" />
+        <span>{{ feedbackError }}</span>
+      </div>
+
+      <!-- Succès d'importation -->
+      <div v-if="searchSuccessMessage" class="import-success-banner">
+        <Icon name="PhCheckCircle" weight="fill" />
+        <span>{{ searchSuccessMessage }}</span>
+      </div>
+
+      <!-- Résultats de l'auto-complétion -->
+      <div v-if="apiResults.length > 0" class="api-results-grid">
+        <div
+          v-for="item in apiResults"
+          :key="item.id"
+          class="api-result-card"
+          @click="applyApiBook(item)"
+        >
+          <img :src="item.thumbnail || placeholderCover" alt="Couverture" class="api-result-cover" />
+          <div class="api-result-info">
+            <h4 class="api-result-title">{{ item.title }}</h4>
+            <p class="api-result-author">{{ item.author }}</p>
+            <div class="api-result-meta">
+              <span v-if="item.publisher">{{ item.publisher }}</span>
+              <span v-if="item.pageCount"> • {{ item.pageCount }} pages</span>
+              <span v-if="item.publishedDate"> • {{ item.publishedDate.substring(0, 4) }}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-import-chip">
+            <Icon name="PhDownloadSimple" weight="bold" /> Importer
+          </button>
+        </div>
+      </div>
+    </div>
+
     <form @submit.prevent="submit" class="manual-form">
       
       <!-- ══ BLOC 1 : L'Œuvre Universelle ══ -->
@@ -189,43 +262,71 @@
           </div>
         </div>
 
-        <div class="form-row" v-if="form.status === 'reading' || form.status === 'finished'">
+        <!-- Contrôles de pages et dates si en cours ou terminé -->
+        <div class="form-row" v-if="form.status === 'reading'">
+          <div class="form-group">
+            <label>Page actuelle lue</label>
+            <div class="flex items-center gap-2">
+              <input type="number" v-model.number="form.current_page" min="0" :max="form.pages_count || 9999" placeholder="0" />
+              <span class="text-xs text-slate-500 whitespace-nowrap">sur {{ form.pages_count || '?' }} p.</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Date de début de lecture</label>
+            <input type="date" v-model="form.start_date" />
+          </div>
+        </div>
+
+        <div class="form-row" v-if="form.status === 'finished'">
           <div class="form-group">
             <label>Date de début</label>
             <input type="date" v-model="form.start_date" />
           </div>
-          <div class="form-group" v-if="form.status === 'finished'">
-            <label>Date de fin</label>
+          <div class="form-group">
+            <label>Date de fin (lecture terminée)</label>
             <input type="date" v-model="form.end_date" />
           </div>
         </div>
       </div>
 
-      <!-- Bouton de validation -->
-      <div class="form-submit-row">
-        <button type="submit" class="btn-stamp" :disabled="!isFormValid || isSaving">
-          <Icon name="PhFeather" weight="duotone" />
-          {{ isSaving ? 'Gravure en cours...' : 'Graver dans les registres & Ajouter à mon carnet' }}
+      <!-- Soumission -->
+      <div class="form-actions-bar">
+        <button type="button" class="btn-cancel" @click="router.back()">
+          Annuler
+        </button>
+        <button type="submit" class="btn-submit" :disabled="!isFormValid || isSaving">
+          <Icon name="PhFloppyDisk" weight="duotone" />
+          {{ isSaving ? 'Inscription en cours...' : 'Inscrire l\'œuvre et l\'ajouter à mon carnet' }}
         </button>
       </div>
 
+      <p v-if="!isFormValid" class="validation-warning">
+        * Veuillez renseigner au minimum le titre, l'auteur et le nombre de pages pour valider.
+      </p>
     </form>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue';
-import axios from 'axios';
 import { useRouter } from 'vue-router';
+import axios from 'axios';
 import Icon from './Shared/Icon.vue';
 import CustomSelect from './Shared/CustomSelect.vue';
 
 const router = useRouter();
+const placeholderCover = 'https://via.placeholder.com/128x192.png?text=Pas+de+couverture';
 
 const isSaving = ref(false);
 const fileInput = ref(null);
 const coverFile = ref(null);
 const coverPreview = ref(null);
+
+const apiSearchQuery = ref('');
+const isSearchingApi = ref(false);
+const apiResults = ref([]);
+const searchSuccessMessage = ref('');
+const feedbackError = ref('');
 
 const newGenreInput = ref('');
 const quickGenreSuggestions = [
@@ -254,6 +355,7 @@ const form = reactive({
 
   // Mon Exemplaire
   pages_count: null,
+  current_page: 0,
   listening_hours: '',
   status: 'to_read',
   start_date: null,
@@ -265,6 +367,81 @@ const isFormValid = computed(() => {
          form.author.trim().length > 0 && 
          (form.format === 'Audio' || (form.pages_count && form.pages_count > 0));
 });
+
+const searchGoogleBooks = async () => {
+  const q = apiSearchQuery.value.trim();
+  if (!q) return;
+  isSearchingApi.value = true;
+  apiResults.value = [];
+  searchSuccessMessage.value = '';
+  feedbackError.value = '';
+
+  try {
+    const isIsbn = /^[0-9Xx-]{10,17}$/.test(q.replace(/[-\s]/g, ''));
+    const cleanQuery = isIsbn ? `isbn:${q.replace(/[-\s]/g, '')}` : q;
+    const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanQuery)}&maxResults=6`;
+    const res = await axios.get(url);
+    const items = res.data.items || [];
+    
+    apiResults.value = items.map(item => {
+      const info = item.volumeInfo || {};
+      const img = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '';
+      const secureImg = img.replace(/^http:\/\//i, 'https://');
+      const isbns = info.industryIdentifiers || [];
+      const isbnObj = isbns.find(i => i.type === 'ISBN_13') || isbns.find(i => i.type === 'ISBN_10') || isbns[0];
+      
+      return {
+        id: item.id,
+        title: info.title || 'Titre inconnu',
+        author: (info.authors || []).join(', ') || 'Auteur inconnu',
+        publisher: info.publisher || '',
+        publishedDate: info.publishedDate || '',
+        pageCount: info.pageCount || null,
+        isbn: isbnObj ? isbnObj.identifier : '',
+        summary: info.description || '',
+        categories: info.categories || [],
+        thumbnail: secureImg
+      };
+    });
+
+    if (apiResults.value.length === 0) {
+      feedbackError.value = "Aucun ouvrage trouvé pour cette recherche.";
+    }
+  } catch (err) {
+    console.error("Erreur Google Books API", err);
+    feedbackError.value = "Impossible de contacter le service de recherche en ligne.";
+  } finally {
+    isSearchingApi.value = false;
+  }
+};
+
+const applyApiBook = (book) => {
+  form.title = book.title;
+  form.author = book.author;
+  if (book.publisher) form.publisher = book.publisher;
+  if (book.publishedDate) {
+    form.publication_date = book.publishedDate.length === 4 ? `${book.publishedDate}-01-01` : book.publishedDate.substring(0, 10);
+  }
+  if (book.isbn) form.isbn = book.isbn;
+  if (book.pageCount) form.pages_count = book.pageCount;
+  if (book.summary) form.summary = book.summary;
+  if (book.thumbnail) {
+    form.cover_url = book.thumbnail;
+    coverPreview.value = book.thumbnail;
+  }
+  if (book.categories && book.categories.length > 0) {
+    book.categories.forEach(cat => {
+      const parts = cat.split(/[\/,]/).map(c => c.trim()).filter(Boolean);
+      parts.forEach(p => {
+        if (!form.genres.includes(p)) form.genres.push(p);
+      });
+    });
+  }
+
+  apiResults.value = [];
+  searchSuccessMessage.value = `« ${book.title} » a été importé avec succès dans le formulaire !`;
+  setTimeout(() => { searchSuccessMessage.value = ''; }, 5000);
+};
 
 const addGenre = () => {
   const g = newGenreInput.value.trim();
@@ -331,6 +508,7 @@ const submit = async () => {
 
     // Mon Exemplaire
     if (form.pages_count) formData.append('pages_count', parseInt(form.pages_count));
+    if (form.current_page) formData.append('current_page', parseInt(form.current_page));
     if (form.listening_hours) formData.append('listening_hours', form.listening_hours);
     formData.append('status', form.status);
     if (form.start_date) formData.append('start_date', form.start_date);
@@ -343,11 +521,10 @@ const submit = async () => {
     router.push('/tracker');
   } catch (error) {
     if (error.response && error.response.status === 409) {
-      alert("Ce livre est déjà dans votre bibliothèque.");
-      router.push('/tracker');
+      feedbackError.value = "Ce livre est déjà présent dans votre bibliothèque.";
     } else {
       console.error("Erreur lors de la création", error);
-      alert("Une erreur est survenue lors de l'enregistrement de l'ouvrage.");
+      feedbackError.value = "Une erreur est survenue lors de l'enregistrement de l'ouvrage.";
     }
   } finally {
     isSaving.value = false;
@@ -359,52 +536,249 @@ const submit = async () => {
 .add-manual-page {
   max-width: 850px;
   margin: 0 auto;
-  padding: 1rem 0 4rem;
+  padding-bottom: 4rem;
 }
 
 .page-title {
-  font-size: 2.3rem;
+  font-size: 2.2rem;
   margin-bottom: 0.5rem;
   color: var(--color-primary);
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  justify-content: center;
-  text-align: center;
+  gap: 0.75rem;
 }
 
 .intro-text {
-  text-align: center;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
+  color: var(--color-text-muted);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+/* ══ Auto-complétion ══ */
+.autocomplete-section {
+  background: linear-gradient(135deg, rgba(218, 165, 32, 0.08), rgba(114, 28, 36, 0.05)) !important;
+  border: 1px solid rgba(218, 165, 32, 0.35) !important;
+  margin-bottom: 2rem;
+}
+
+.autocomplete-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.autocomplete-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(218, 165, 32, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sparkle-icon {
+  font-size: 1.5rem;
+  color: #d97706;
+}
+
+.autocomplete-input-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+}
+
+.search-input-icon {
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+  margin-right: 0.5rem;
+}
+
+.search-input-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.95rem;
+  color: var(--color-text);
+  outline: none;
+}
+
+.clear-search-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+}
+
+.btn-search-api {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 10px;
+  border: none;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.btn-search-api:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-search-api:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.import-success-banner {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #065f46;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.import-error-banner {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #991b1b;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.api-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+}
+
+.api-result-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.api-result-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  border-color: var(--color-primary);
+}
+
+.api-result-cover {
+  width: 44px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.api-result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.api-result-title {
+  margin: 0 0 0.15rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.api-result-author {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
   font-style: italic;
-  margin-bottom: 2.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.manual-form {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
+.api-result-meta {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
 }
 
+.btn-import-chip {
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.api-result-card:hover .btn-import-chip {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* Sections */
 .form-card-section {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--border-radius, 12px);
-  padding: 2rem;
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.reader-section {
-  border-left: 4px solid var(--color-primary);
+  border-radius: var(--border-radius, 14px);
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
 }
 
 .section-title {
-  font-size: 1.4rem;
-  margin: 0 0 0.2rem;
+  font-size: 1.35rem;
+  margin-top: 0;
+  margin-bottom: 0.4rem;
   color: var(--color-primary);
   display: flex;
   align-items: center;
@@ -412,40 +786,40 @@ const submit = async () => {
 }
 
 .section-desc {
-  margin: 0 0 0.8rem;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--color-text-muted);
-  font-style: italic;
+  margin-top: 0;
+  margin-bottom: 1.5rem;
 }
 
 .form-row {
   display: flex;
-  gap: 1.2rem;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
 }
 
 .form-group {
-  flex: 1;
-  min-width: 220px;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  flex: 1;
+  min-width: 220px;
 }
 
-.form-group.flex-2 { flex: 2; }
-.form-group.flex-1 { flex: 1; }
+.flex-1 { flex: 1; }
+.flex-2 { flex: 2; }
 
-.form-group label {
-  font-size: 0.95rem;
+label {
+  font-size: 0.85rem;
   font-weight: 600;
+  margin-bottom: 0.4rem;
   color: var(--color-text);
 }
 
 .hint {
   font-weight: normal;
-  font-size: 0.8rem;
   color: var(--color-text-muted);
-  font-style: italic;
+  font-size: 0.8rem;
 }
 
 input[type="text"],
@@ -453,58 +827,60 @@ input[type="url"],
 input[type="number"],
 input[type="date"],
 textarea {
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.85rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  font-size: 1.05rem;
   background: var(--color-bg);
   color: var(--color-text);
   font-family: inherit;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
 }
 
 input:focus, textarea:focus {
-  outline: none;
   border-color: var(--color-primary);
 }
 
-/* Genres Tags */
+/* Genres */
 .genres-input-container {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.75rem;
 }
 
 .active-genres-list {
   display: flex;
-  gap: 0.5rem;
   flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .genre-tag-active {
-  background: var(--color-primary);
-  color: var(--color-bg);
-  padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .btn-remove-tag {
   background: none;
   border: none;
-  color: var(--color-bg);
+  color: white;
+  font-weight: bold;
   cursor: pointer;
-  font-size: 1.1rem;
-  line-height: 1;
   padding: 0;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .genre-entry-row {
   display: flex;
-  gap: 0.8rem;
+  gap: 0.5rem;
 }
 
 .genre-entry-row input {
@@ -512,48 +888,44 @@ input:focus, textarea:focus {
 }
 
 .btn-add-tag {
+  padding: 0.65rem 1rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 0.6rem 1.2rem;
-  font-family: inherit;
-  font-size: 0.95rem;
-  cursor: pointer;
   color: var(--color-text);
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  transition: all 0.2s;
 }
 
 .btn-add-tag:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-bg);
 }
 
 .genre-suggestions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  flex-wrap: wrap;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .sugg-label {
   color: var(--color-text-muted);
-  font-style: italic;
+  font-weight: 600;
 }
 
 .sugg-chip {
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
   padding: 0.2rem 0.5rem;
-  font-size: 0.8rem;
+  background: transparent;
+  border: 1px dashed var(--color-border);
   color: var(--color-text-muted);
+  border-radius: 6px;
   cursor: pointer;
-  font-family: inherit;
-  transition: all 0.2s;
+  font-size: 0.75rem;
+  transition: all 0.15s;
 }
 
 .sugg-chip:hover:not(:disabled) {
@@ -563,98 +935,123 @@ input:focus, textarea:focus {
 
 .sugg-chip:disabled {
   opacity: 0.4;
-  cursor: not-allowed;
+  cursor: default;
 }
 
 /* Couverture */
 .cover-row {
   display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-}
-
-.cover-buttons-group {
-  display: flex;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-
-.cover-url-input {
-  flex: 1;
-  min-width: 250px;
-}
-
-.btn-upload {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  cursor: pointer;
-  color: var(--color-text);
-  display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 1rem;
 }
 
 .cover-preview-wrapper {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .cover-preview {
-  width: 70px;
-  height: 105px;
+  width: 90px;
+  height: 135px;
   object-fit: cover;
-  border-radius: 4px;
-  box-shadow: var(--shadow-card);
+  border-radius: 8px;
   border: 1px solid var(--color-border);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
 }
 
 .btn-remove-file {
+  padding: 0.4rem 0.8rem;
   background: none;
-  border: none;
-  color: var(--color-accent, #e11d48);
-  font-size: 0.95rem;
+  border: 1px solid #ef4444;
+  color: #ef4444;
+  border-radius: 6px;
+  font-size: 0.85rem;
   cursor: pointer;
-  text-decoration: underline;
 }
 
-/* Submit */
-.form-submit-row {
+.cover-buttons-group {
   display: flex;
-  justify-content: center;
-  margin-top: 1rem;
+  gap: 0.75rem;
+  width: 100%;
 }
 
-.btn-stamp {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  padding: 0.75rem 1.8rem;
-  border-radius: var(--border-radius, 10px);
-  font-weight: 600;
-  font-size: 1.05rem;
-  cursor: pointer;
-  transition: all 0.2s;
+.cover-url-input {
+  flex: 1;
+}
+
+.btn-upload {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  font-family: inherit;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
 }
 
-.btn-stamp:hover:not(:disabled) {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+.btn-upload:hover {
+  background: var(--color-bg);
+}
+
+/* Actions */
+.form-actions-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.btn-cancel {
+  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-submit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.8rem;
+  background: var(--color-primary);
+  border: none;
+  color: white;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  transition: all 0.2s;
+}
+
+.btn-submit:hover:not(:disabled) {
   transform: translateY(-2px);
+  filter: brightness(1.1);
 }
 
-.btn-stamp:disabled {
+.btn-submit:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
+}
+
+.validation-warning {
+  text-align: right;
+  color: #ef4444;
+  font-size: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .form-row { flex-direction: column; gap: 0.75rem; }
+  .cover-buttons-group { flex-direction: column; }
+  .form-actions-bar { flex-direction: column; }
 }
 </style>

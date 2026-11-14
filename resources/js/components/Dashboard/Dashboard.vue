@@ -57,6 +57,16 @@
           <div class="stat-label">Pages lues</div>
         </div>
         <div class="stat-card">
+          <Icon name="PhGauge" weight="duotone" class="stat-icon" />
+          <div class="stat-value">{{ data.daily_reading_speed || 0 }} <small class="text-xs">p/j</small></div>
+          <div class="stat-label">Rythme quotidien</div>
+        </div>
+        <div class="stat-card">
+          <Icon name="PhHourglass" weight="duotone" class="stat-icon" />
+          <div class="stat-value">{{ data.average_days_per_book || '—' }} <small class="text-xs" v-if="data.average_days_per_book">j</small></div>
+          <div class="stat-label">Temps moyen / livre</div>
+        </div>
+        <div class="stat-card">
           <Icon name="PhHeadphones" weight="duotone" class="stat-icon" />
           <div class="stat-value">{{ data.heures_ecoutees }}</div>
           <div class="stat-label">Heures écoutées</div>
@@ -64,42 +74,84 @@
         <div class="stat-card">
           <Icon name="PhChartBar" weight="duotone" class="stat-icon" />
           <div class="stat-value">{{ data.progression_totale }}%</div>
-          <div class="stat-label">Progression totale</div>
+          <div class="stat-label">Progression globale</div>
         </div>
       </section>
 
-      <!-- Stats détaillées -->
-      <section class="details-grid">
-        <div class="detail-card">
-          <span class="detail-label">Genre principal</span>
-          <span class="detail-value">{{ data.favorite_genre || '—' }}</span>
-        </div>
-        <div class="detail-card">
-          <span class="detail-label">Auteur principal</span>
-          <span class="detail-value">{{ data.main_author || '—' }}</span>
-        </div>
-        <div class="detail-card">
-          <span class="detail-label">Format principal</span>
-          <span class="detail-value">{{ data.main_format || '—' }}</span>
-        </div>
-        <div class="detail-card">
-          <span class="detail-label">Meilleur mois</span>
-          <span class="detail-value">{{ data.best_month || '—' }} <small v-if="data.best_month">({{ data.best_month_count }})</small></span>
-        </div>
-        <div class="detail-card" v-if="data.longest_book">
-          <span class="detail-label">Livre le plus long</span>
-          <span class="detail-value">{{ data.longest_book.title }} <small>({{ data.longest_book.pages_count }}p)</small></span>
-        </div>
-        <div class="detail-card" v-if="data.reading_goal">
-          <span class="detail-label">Objectif annuel</span>
-          <span class="detail-value">{{ data.total_finished }} / {{ data.reading_goal }} <small>({{ data.reading_goal_progress }}%)</small></span>
+      <!-- Objectif Annuel (Reading Challenge) -->
+      <section class="goal-challenge-section" v-if="data.reading_goal">
+        <div class="goal-card">
+          <div class="goal-header">
+            <div class="goal-title-wrap">
+              <Icon name="PhTrophy" weight="duotone" class="goal-icon" />
+              <div>
+                <h3 class="goal-title">Défi de lecture {{ data.current_year }}</h3>
+                <p class="goal-subtitle">
+                  {{ data.total_finished }} sur {{ data.reading_goal }} livres lus
+                  <span v-if="data.reading_goal - data.total_finished > 0">
+                    — encore {{ data.reading_goal - data.total_finished }} livre(s) pour réussir votre défi !
+                  </span>
+                  <span v-else class="text-emerald-600 font-bold">
+                    — Félicitations ! Votre objectif est brillamment atteint ! 🎉
+                  </span>
+                </p>
+              </div>
+            </div>
+            <span class="goal-pct">{{ data.reading_goal_progress }}%</span>
+          </div>
+          <div class="goal-bar-bg">
+            <div class="goal-bar-fill" :style="{ width: Math.min(100, data.reading_goal_progress) + '%' }"></div>
+          </div>
         </div>
       </section>
 
       <!-- Graphique annuel -->
       <section class="chart-section">
         <h2 class="section-title"><Icon name="PhTrendUp" weight="duotone" /> Bilan Annuel ({{ data.current_year }})</h2>
-        <AnnualChart :monthlyStats="data.monthly_stats" :year="data.current_year" />
+        <AnnualChart :monthlyStats="data.monthly_stats" :monthlyPages="data.monthly_pages" :year="data.current_year" />
+      </section>
+
+      <!-- Répartition Genres & Formats -->
+      <section class="distributions-section" v-if="hasDistributions">
+        <div class="dist-grid">
+          <!-- Genres -->
+          <div class="dist-card" v-if="data.genres_distribution && Object.keys(data.genres_distribution).length > 0">
+            <h3 class="dist-title"><Icon name="PhTag" weight="duotone" /> Genres les plus lus</h3>
+            <div class="dist-bars">
+              <div v-for="(count, genre) in data.genres_distribution" :key="genre" class="dist-bar-item">
+                <div class="dist-bar-header">
+                  <span class="dist-item-label">{{ genre }}</span>
+                  <span class="dist-item-count">{{ count }} ({{ Math.round((count / (data.total_finished || 1)) * 100) }}%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div
+                    class="dist-bar-thumb genre-thumb"
+                    :style="{ width: Math.min(100, Math.round((count / (data.total_finished || 1)) * 100)) + '%' }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formats -->
+          <div class="dist-card" v-if="data.formats_distribution && Object.keys(data.formats_distribution).length > 0">
+            <h3 class="dist-title"><Icon name="PhBookBookmark" weight="duotone" /> Formats favoris</h3>
+            <div class="dist-bars">
+              <div v-for="(count, fmt) in data.formats_distribution" :key="fmt" class="dist-bar-item">
+                <div class="dist-bar-header">
+                  <span class="dist-item-label">{{ fmt }}</span>
+                  <span class="dist-item-count">{{ count }} ({{ Math.round((count / (data.total_finished || 1)) * 100) }}%)</span>
+                </div>
+                <div class="dist-bar-track">
+                  <div
+                    class="dist-bar-thumb format-thumb"
+                    :style="{ width: Math.min(100, Math.round((count / (data.total_finished || 1)) * 100)) + '%' }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Dernier livre terminé -->
@@ -177,6 +229,13 @@ const selectedReading = ref(null);
 const ratingSystem = ref('20_points');
 
 const yearOptions = computed(() => availableYears.value.map(y => ({ value: y, label: y.toString() })));
+
+const hasDistributions = computed(() => {
+  if (!data.value) return false;
+  const hasGenres = data.value.genres_distribution && Object.keys(data.value.genres_distribution).length > 0;
+  const hasFormats = data.value.formats_distribution && Object.keys(data.value.formats_distribution).length > 0;
+  return hasGenres || hasFormats;
+});
 
 const fetchDashboard = async () => {
   isLoading.value = true;
@@ -298,6 +357,44 @@ const onSaved = (updated) => {
 .detail-label { font-size: 0.8rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
 .detail-value { font-size: 1.1rem; font-weight: 600; margin-top: 0.3rem; color: var(--color-text); }
 .detail-value small { font-weight: 400; color: var(--color-text-muted); }
+
+/* Objectif Défi Lecture */
+.goal-challenge-section { margin-bottom: 2.5rem; }
+.goal-card {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius, 12px);
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 1rem; }
+.goal-title-wrap { display: flex; align-items: center; gap: 0.85rem; }
+.goal-icon { font-size: 2rem; color: #d97706; }
+.goal-title { margin: 0 0 0.2rem; font-size: 1.15rem; font-weight: 700; color: var(--color-text); }
+.goal-subtitle { margin: 0; font-size: 0.85rem; color: var(--color-text-muted); }
+.goal-pct { font-size: 1.5rem; font-weight: 800; color: var(--color-primary); }
+.goal-bar-bg { width: 100%; height: 10px; background: var(--color-border); border-radius: 9999px; overflow: hidden; }
+.goal-bar-fill { height: 100%; background: linear-gradient(90deg, #d97706, var(--color-primary)); border-radius: 9999px; transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Distributions */
+.distributions-section { margin-bottom: 2.5rem; }
+.dist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+.dist-card {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius, 12px);
+  background: var(--color-surface);
+}
+.dist-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; margin: 0 0 1.2rem; color: var(--color-primary); }
+.dist-bars { display: flex; flex-direction: column; gap: 0.85rem; }
+.dist-bar-item { display: flex; flex-direction: column; gap: 0.35rem; }
+.dist-bar-header { display: flex; justify-content: space-between; font-size: 0.85rem; }
+.dist-item-label { font-weight: 600; color: var(--color-text); }
+.dist-item-count { color: var(--color-text-muted); }
+.dist-bar-track { width: 100%; height: 8px; background: var(--color-border); border-radius: 9999px; overflow: hidden; }
+.dist-bar-thumb { height: 100%; border-radius: 9999px; transition: width 0.5s ease; }
+.genre-thumb { background: #721c24; }
+.format-thumb { background: #2b5876; }
 
 /* Chart */
 .chart-section { margin-bottom: 2.5rem; }

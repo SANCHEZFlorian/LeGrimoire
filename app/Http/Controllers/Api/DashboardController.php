@@ -44,16 +44,36 @@ class DashboardController extends Controller
         });
         $progressionTotale = $allTotalPages > 0 ? round(($allCurrentPages / $allTotalPages) * 100) : 0;
 
-        // 5. Bilan annuel — livres terminés par mois
+        // 5. Bilan annuel — livres terminés & pages par mois
         $monthlyStats = array_fill(0, 12, 0);
+        $monthlyPages = array_fill(0, 12, 0);
+        $totalDaysSum = 0;
+        $booksWithDurationCount = 0;
+
         foreach ($finishedThisYear as $r) {
+            $pages = (int) ($r->pages_count ?? $r->edition?->default_pages_count ?? 0);
             if ($r->end_date) {
                 $month = (int) Carbon::parse($r->end_date)->format('n');
                 if ($month >= 1 && $month <= 12) {
                     $monthlyStats[$month - 1]++;
+                    $monthlyPages[$month - 1] += $pages;
+                }
+            }
+
+            if ($r->start_date && $r->end_date) {
+                $start = Carbon::parse($r->start_date);
+                $end = Carbon::parse($r->end_date);
+                if ($end->greaterThanOrEqualTo($start)) {
+                    $days = max(1, $start->diffInDays($end) + 1);
+                    $totalDaysSum += $days;
+                    $booksWithDurationCount++;
                 }
             }
         }
+
+        $averageDaysPerBook = $booksWithDurationCount > 0 ? round($totalDaysSum / $booksWithDurationCount, 1) : null;
+        $daysInYearPassed = Carbon::now()->year == $year ? max(1, Carbon::now()->dayOfYear) : 365;
+        $dailyReadingSpeed = round($totalPagesRead / $daysInYearPassed, 1);
 
         // 6. Genre principal (cette année, livres terminés)
         $genreCounts = [];
@@ -80,15 +100,15 @@ class DashboardController extends Controller
             'pages_count' => $longestReading->pages_count ?? $longestReading->edition?->default_pages_count ?? 0,
         ] : null;
 
-        // 8. Format principal (cette année)
-        $mainFormat = $user->readings()
-            ->where('status', 'finished')
-            ->whereYear('end_date', $year)
-            ->whereNotNull('format')
-            ->select('format', DB::raw('count(*) as total'))
-            ->groupBy('format')
-            ->orderBy('total', 'desc')
-            ->first();
+        // 8. Formats et répartition
+        $formatsDistribution = [];
+        foreach ($finishedThisYear as $r) {
+            $fmt = $r->format ?? $r->edition?->format ?? 'Autre';
+            $formatsDistribution[$fmt] = ($formatsDistribution[$fmt] ?? 0) + 1;
+        }
+        arsort($formatsDistribution);
+
+        $mainFormat = !empty($formatsDistribution) ? array_key_first($formatsDistribution) : null;
 
         // 9. Auteur principal (cette année)
         $authorCounts = [];
@@ -177,14 +197,20 @@ class DashboardController extends Controller
             'total_pages_read' => (int) $totalPagesRead,
             'progression_totale' => $progressionTotale,
             'monthly_stats' => $monthlyStats,
+            'monthly_pages' => $monthlyPages,
             'current_year' => (int) $year,
             'available_years' => $availableYears,
             'favorite_genre' => $favoriteGenre,
+            'genres_distribution' => array_slice($genreCounts, 0, 6, true),
+            'formats_distribution' => $formatsDistribution,
             'longest_book' => $longestBook,
-            'main_format' => $mainFormat ? $mainFormat->format : null,
+            'main_format' => $mainFormat,
             'main_author' => $mainAuthor,
+            'top_authors' => array_slice($authorCounts, 0, 5, true),
             'best_month' => $bestMonthName,
             'best_month_count' => $bestMonthCount,
+            'average_days_per_book' => $averageDaysPerBook,
+            'daily_reading_speed' => $dailyReadingSpeed,
             'heures_ecoutees' => $totalListeningFormatted,
             'last_finished' => $lastFinished,
             'monthly_reads' => $monthlyReadsFormatted,
