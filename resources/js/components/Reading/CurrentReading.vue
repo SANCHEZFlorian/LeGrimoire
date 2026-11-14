@@ -67,9 +67,11 @@
                 <Icon v-else name="PhCaretDown" weight="bold" />
                 {{ expanded[reading.id] ? 'Fermer' : 'Détails' }}
               </button>
-              <button class="btn-finish" @click="finishReading(reading)" title="Terminer la lecture">
-                <Icon name="PhCheckCircle" weight="duotone" />
-              </button>
+              <Tooltip text="Terminer la lecture">
+                <button class="btn-finish" @click="finishReading(reading)">
+                  <Icon name="PhCheckCircle" weight="duotone" />
+                </button>
+              </Tooltip>
             </div>
             <span v-if="saved[reading.id]" class="saved-msg"><Icon name="PhCheck" weight="bold" /> Sauvegardé</span>
           </div>
@@ -102,7 +104,9 @@
                   placeholder="Perso / chapitre / contexte"
                   class="entry-attribution"
                 />
-                <button class="btn-remove" @click="removeQuote(reading.id, qi)" title="Supprimer"><Icon name="PhX" weight="bold" /></button>
+                <Tooltip text="Supprimer cette citation">
+                  <button class="btn-remove" @click="removeQuote(reading.id, qi)"><Icon name="PhX" weight="bold" /></button>
+                </Tooltip>
               </div>
               <p v-if="localData[reading.id].quotes.length === 0" class="empty-hint">
                 Aucune citation pour l'instant.
@@ -132,7 +136,9 @@
                   placeholder="Perso / chapitre / contexte"
                   class="entry-attribution"
                 />
-                <button class="btn-remove" @click="removeMoment(reading.id, mi)" title="Supprimer"><Icon name="PhX" weight="bold" /></button>
+                <Tooltip text="Supprimer ce moment">
+                  <button class="btn-remove" @click="removeMoment(reading.id, mi)"><Icon name="PhX" weight="bold" /></button>
+                </Tooltip>
               </div>
               <p v-if="localData[reading.id].favorite_moments.length === 0" class="empty-hint">
                 Aucun moment noté pour l'instant.

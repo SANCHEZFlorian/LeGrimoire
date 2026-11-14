@@ -77,12 +77,16 @@
           <div class="work-header-info">
             <div class="title-row">
               <h2 class="work-title">{{ work.title }}</h2>
-              <span v-if="work.in_user_library" class="in-library-badge" title="Dans votre bibliothèque">
-                <Icon name="PhBookmarkSimple" weight="fill" /> Dans ma bibliothèque
-              </span>
-              <button class="btn-edit-work" @click="openEditWork(work)" title="Modifier les informations de l'œuvre">
-                <Icon name="PhPencilSimple" weight="bold" /> Modifier l'œuvre
-              </button>
+              <Tooltip text="Dans votre bibliothèque" v-if="work.in_user_library">
+                <span class="in-library-badge">
+                  <Icon name="PhBookmarkSimple" weight="fill" /> Dans ma bibliothèque
+                </span>
+              </Tooltip>
+              <Tooltip text="Modifier les informations de l'œuvre">
+                <button class="btn-edit-work" @click="openEditWork(work)">
+                  <Icon name="PhPencilSimple" weight="bold" /> Modifier l'œuvre
+                </button>
+              </Tooltip>
             </div>
             <p class="work-author">Par {{ work.author }}</p>
             <p class="work-series" v-if="work.series_name">
@@ -133,9 +137,11 @@
                   <span v-if="getSelectedEdition(work).default_pages_count"> • <strong>Pages :</strong> {{ getSelectedEdition(work).default_pages_count }}</span>
                   <span v-if="getSelectedEdition(work).default_audio_duration"> • <strong>Durée :</strong> {{ getSelectedEdition(work).default_audio_duration }}</span>
                 </p>
-                <button class="btn-edit-edition" @click="openEditEdition(work, getSelectedEdition(work))" title="Modifier cette édition">
-                  <Icon name="PhPencilSimple" weight="bold" /> Modifier cette édition
-                </button>
+                <Tooltip text="Modifier cette édition">
+                  <button class="btn-edit-edition" @click="openEditEdition(work, getSelectedEdition(work))">
+                    <Icon name="PhPencilSimple" weight="bold" /> Modifier cette édition
+                  </button>
+                </Tooltip>
               </div>
 
               <p class="edition-summary" v-if="getSelectedEdition(work).summary">

@@ -60,9 +60,11 @@
           </div>
         </router-link>
 
-        <router-link to="/support" class="nav-item help-btn" title="Aide & Support">
-          <Icon name="PhQuestion" weight="duotone" size="28" />
-        </router-link>
+        <Tooltip text="Aide & Support">
+          <router-link to="/support" class="nav-item help-btn">
+            <Icon name="PhQuestion" weight="duotone" size="28" />
+          </router-link>
+        </Tooltip>
 
         <div class="nav-item dropdown-trigger profile-menu" @mouseenter="showProfile = true" @mouseleave="showProfile = false">
           <div class="profile-icon">

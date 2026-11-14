@@ -126,17 +126,20 @@
           <div v-for="(reads, month) in data.monthly_reads" :key="month" class="month-card" v-show="reads.length > 0">
             <h3>{{ getMonthName(month) }} <span class="month-count">({{ reads.length }})</span></h3>
             <div class="monthly-books">
-              <div
+              <Tooltip
                 v-for="read in reads"
                 :key="read.id"
-                class="monthly-book"
-                :title="read.book.title"
-                @click="openDetail(read)"
+                :text="read.book.title"
               >
-                <img :src="read.book.cover_url || placeholder" alt="Cover" />
-                <Icon v-if="read.is_favorite" name="PhHeart" weight="fill" class="fav-badge" />
-                <div class="book-rating-badge" v-if="read.rating != null">{{ formatRating(read.rating) }}</div>
-              </div>
+                <div
+                  class="monthly-book"
+                  @click="openDetail(read)"
+                >
+                  <img :src="read.book.cover_url || placeholder" alt="Cover" />
+                  <Icon v-if="read.is_favorite" name="PhHeart" weight="fill" class="fav-badge" />
+                  <div class="book-rating-badge" v-if="read.rating != null">{{ formatRating(read.rating) }}</div>
+                </div>
+              </Tooltip>
             </div>
           </div>
         </div>

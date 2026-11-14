@@ -10,6 +10,18 @@
       <!-- Le routeur va injecter les vues ici (Dashboard, Library) -->
       <router-view />
     </main>
+
+    <!-- Pied de page avec Mentions Légales & CGU -->
+    <footer class="app-footer" v-if="showNavbar">
+      <div class="footer-container">
+        <span>© 2026 Carnet de Lecture</span>
+        <div class="footer-links">
+          <router-link to="/legal">Mentions Légales & CGU</router-link>
+          <span>•</span>
+          <router-link to="/support">Support</router-link>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>
 <script setup>
@@ -93,5 +105,43 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   max-width: 1600px; /* Limit max width for readability */
   margin: 0 auto;
+}
+
+.app-footer {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 1.5rem 2rem;
+  border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
+  background: var(--bg-card, rgba(255, 255, 255, 0.6));
+  backdrop-filter: blur(8px);
+}
+
+.footer-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--text-secondary, #64748b);
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.footer-links a {
+  color: var(--text-secondary, #64748b);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: var(--primary, #2563eb);
 }
 </style>

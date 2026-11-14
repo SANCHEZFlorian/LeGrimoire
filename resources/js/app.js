@@ -23,6 +23,7 @@ import Register from './components/Auth/Register.vue';
 import AddManual from './components/AddManual.vue';
 import Chronicle from './components/Chronicle/Chronicle.vue';
 import Support from './components/Support/Support.vue';
+import Legal from './components/Legal.vue';
 
 // Admin Pages
 import AdminLayout from './components/Admin/AdminLayout.vue';
@@ -42,6 +43,9 @@ import AdminFeatureSuggestions from './components/Admin/AdminFeatureSuggestions.
 // Error Pages
 import NotFound from './components/Errors/NotFound.vue';
 import ServerError from './components/Errors/ServerError.vue';
+
+// Shared Components
+import Tooltip from './components/Shared/Tooltip.vue';
 
 // Restauration du token si présent
 const token = localStorage.getItem('auth_token');
@@ -66,6 +70,7 @@ const routes = [
     { path: '/chronicle', name: 'Chronicle', component: Chronicle, meta: { requiresAuth: true } },
     { path: '/reading', name: 'CurrentReading', component: CurrentReading, meta: { requiresAuth: true } },
     { path: '/support', name: 'Support', component: Support, meta: { requiresAuth: true } },
+    { path: '/legal', name: 'Legal', component: Legal },
     { path: '/500', name: 'ServerError', component: ServerError },
     
     // Administration Routes
@@ -123,5 +128,6 @@ router.beforeEach(async (to, from, next) => {
 
 // Création de l'application Vue
 const app = createApp(AppLayout);
+app.component('Tooltip', Tooltip);
 app.use(router);
 app.mount('#app');

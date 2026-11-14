@@ -143,7 +143,6 @@
                 class="book-thumb"
                 :class="{ 'is-fav': isFavorite(reading, month) }"
                 @click="openDetail(reading)"
-                :title="reading.book.title + ' — ' + reading.book.author"
               >
                 <img
                   :src="reading.book.cover_url || placeholder"
@@ -151,9 +150,9 @@
                   class="book-thumb-img"
                 />
                 <!-- Badge favori du mois -->
-                <div class="thumb-crown" v-if="isFavorite(reading, month)" title="Coup de cœur du mois"><Icon name="PhCrown" weight="fill" /></div>
+                <div class="thumb-crown" v-if="isFavorite(reading, month)"><Icon name="PhCrown" weight="fill" /></div>
                 <!-- Badge favori perso -->
-                <div class="thumb-heart" v-else-if="reading.is_favorite" title="Coup de cœur"><Icon name="PhHeart" weight="fill" /></div>
+                <div class="thumb-heart" v-else-if="reading.is_favorite"><Icon name="PhHeart" weight="fill" /></div>
                 <!-- Note -->
                 <div class="thumb-rating" v-if="reading.rating !== null">{{ formatRating(reading.rating) }}</div>
 

@@ -28,9 +28,11 @@
             <div class="edition-summary-card" v-if="getEdition()">
               <div class="ed-card-header">
                 <span class="ed-card-title">Édition</span>
-                <button type="button" class="btn-quick-edit" @click="openEditEdition" title="Modifier cette édition dans le catalogue">
-                  <Icon name="PhPencilSimple" weight="bold" /> Modifier
-                </button>
+                <Tooltip text="Modifier cette édition dans le catalogue">
+                  <button type="button" class="btn-quick-edit" @click="openEditEdition">
+                    <Icon name="PhPencilSimple" weight="bold" /> Modifier
+                  </button>
+                </Tooltip>
               </div>
               <p class="ed-line"><strong>Format :</strong> {{ localReading.format || getEdition().format || 'Broché' }}</p>
               <p class="ed-line" v-if="getEdition().publisher"><strong>Éditeur :</strong> {{ getEdition().publisher }}</p>
@@ -46,9 +48,11 @@
                 <h2 class="book-title">{{ getWorkTitle() }}</h2>
                 <p class="book-author">Par {{ getWorkAuthor() }}</p>
               </div>
-              <button type="button" class="btn-edit-work-quick" @click="openEditWork" title="Modifier l'œuvre dans THE Bibliothèque">
-                <Icon name="PhPencilSimple" weight="bold" /> Modifier l'œuvre
-              </button>
+              <Tooltip text="Modifier l'œuvre dans la Bibliothèque">
+                <button type="button" class="btn-edit-work-quick" @click="openEditWork">
+                  <Icon name="PhPencilSimple" weight="bold" /> Modifier l'œuvre
+                </button>
+              </Tooltip>
             </div>
 
             <p class="book-series" v-if="getSeriesName()">
