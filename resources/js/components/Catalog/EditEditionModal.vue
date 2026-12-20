@@ -31,7 +31,7 @@
           <div class="form-row">
             <div class="form-group">
               <label>Date de parution</label>
-              <input type="date" v-model="form.publication_date" />
+              <CustomDatePicker v-model="form.publication_date" placeholder="Date de parution" />
             </div>
 
             <div class="form-group">
@@ -111,6 +111,7 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import axios from 'axios';
+import { toast, confirmAction } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 
@@ -194,11 +195,12 @@ const submit = async () => {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
 
+    toast.success('Édition mise à jour.');
     emit('updated', response.data);
     emit('close');
   } catch (error) {
     console.error("Erreur lors de la modification de l'édition", error);
-    alert("Une erreur est survenue lors de la mise à jour de l'édition.");
+    toast.error("Une erreur est survenue lors de la mise à jour de l'édition.");
   } finally {
     isSubmitting.value = false;
   }
@@ -206,15 +208,22 @@ const submit = async () => {
 
 const deleteEdition = async () => {
   if (!props.edition) return;
-  if (!confirm(`Voulez-vous vraiment supprimer cette édition (${props.edition.format} - ${props.edition.publisher || 'Standard'}) ?`)) return;
+  const confirmed = await confirmAction({
+    title: "Supprimer l'édition",
+    message: `Voulez-vous vraiment supprimer cette édition (${props.edition.format} - ${props.edition.publisher || 'Standard'}) ?`,
+    confirmLabel: 'Supprimer',
+    variant: 'danger',
+  });
+  if (!confirmed) return;
 
   try {
     await axios.delete(`/api/catalog/editions/${props.edition.id}`);
+    toast.success('Édition supprimée.');
     emit('deleted', props.edition.id);
     emit('close');
   } catch (error) {
     console.error("Erreur suppression édition", error);
-    alert("Erreur lors de la suppression de l'édition.");
+    toast.error("Erreur lors de la suppression de l'édition.");
   }
 };
 </script>

@@ -85,6 +85,14 @@ class ReadingController extends Controller
             'is_reread' => 'nullable|boolean',
             'is_dnf' => 'nullable|boolean',
             'story_type' => 'nullable|string|max:255',
+            'price' => 'nullable|numeric|min:0|max:99999',
+            'purchase_url' => 'nullable|url|max:500',
+            'favorite_character' => 'nullable|string|max:255',
+            'sub_genres' => 'nullable|array',
+            'sub_genres.*' => 'string|max:80',
+            'era' => 'nullable|string|max:120',
+            'moods' => 'nullable|array',
+            'moods.*' => 'string|max:80',
         ]);
 
         // 1. Déterminer / Trouver l'Œuvre
@@ -149,21 +157,23 @@ class ReadingController extends Controller
             }
         }
 
-        // 3. Vérifier si l'utilisateur possède déjà cette édition / œuvre
-        $existingReading = Auth::user()->readings()
-            ->where(function ($q) use ($work, $edition) {
-                $q->where('edition_id', $edition->id)
-                  ->orWhere(function ($q2) use ($work) {
-                      $q2->where('work_id', $work->id)->whereNull('edition_id');
-                  });
-            })
-            ->first();
+        // 3. Vérifier si l'utilisateur possède déjà cette édition / œuvre (autorisé si relecture explicite)
+        if (empty($validated['is_reread'])) {
+            $existingReading = Auth::user()->readings()
+                ->where(function ($q) use ($work, $edition) {
+                    $q->where('edition_id', $edition->id)
+                      ->orWhere(function ($q2) use ($work) {
+                          $q2->where('work_id', $work->id)->whereNull('edition_id');
+                      });
+                })
+                ->first();
 
-        if ($existingReading) {
-            return response()->json([
-                'message' => 'Ce livre ou cette édition est déjà dans votre bibliothèque.',
-                'reading' => $existingReading->load(['work', 'edition'])
-            ], 409);
+            if ($existingReading) {
+                return response()->json([
+                    'message' => 'Ce livre ou cette édition est déjà dans votre bibliothèque.',
+                    'reading' => $existingReading->load(['work', 'edition'])
+                ], 409);
+            }
         }
 
         // 4. Nombre de pages personnalisé du lecteur
@@ -197,6 +207,12 @@ class ReadingController extends Controller
             'is_reread' => $validated['is_reread'] ?? false,
             'is_dnf' => $validated['is_dnf'] ?? false,
             'story_type' => $validated['story_type'] ?? null,
+            'price' => $validated['price'] ?? null,
+            'purchase_url' => $validated['purchase_url'] ?? null,
+            'favorite_character' => $validated['favorite_character'] ?? null,
+            'sub_genres' => $validated['sub_genres'] ?? null,
+            'era' => $validated['era'] ?? null,
+            'moods' => $validated['moods'] ?? null,
         ];
 
         $reading = Auth::user()->readings()->create($readingData);
@@ -248,6 +264,14 @@ class ReadingController extends Controller
             'is_reread' => 'nullable|boolean',
             'is_dnf' => 'nullable|boolean',
             'story_type' => 'nullable|string|max:255',
+            'price' => 'nullable|numeric|min:0|max:99999',
+            'purchase_url' => 'nullable|url|max:500',
+            'favorite_character' => 'nullable|string|max:255',
+            'sub_genres' => 'nullable|array',
+            'sub_genres.*' => 'string|max:80',
+            'era' => 'nullable|string|max:120',
+            'moods' => 'nullable|array',
+            'moods.*' => 'string|max:80',
         ]);
 
         $reading->update($validated);

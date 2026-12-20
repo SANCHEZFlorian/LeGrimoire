@@ -1,46 +1,73 @@
 <template>
   <div class="app-layout">
     <ThemeDecorations :theme="activeTheme" :season="activeSeason" />
-    
+
     <Navbar v-if="showNavbar" @toggle-menu="mobileMenuOpen = true" />
     <MobileMenu v-if="showNavbar" :is-open="mobileMenuOpen" @close="mobileMenuOpen = false" />
-    
+
     <!-- Contenu Principal -->
-    <main class="main-content">
-      <!-- Le routeur va injecter les vues ici (Dashboard, Library) -->
+    <main class="main-content" :class="{ 'public-main': !showNavbar }">
       <router-view />
     </main>
 
     <!-- Pied de page avec Mentions Légales & CGU -->
-    <footer class="app-footer" v-if="showNavbar">
+    <footer class="app-footer" v-if="showFooter">
       <div class="footer-container">
-        <span>© 2026 Carnet de Lecture</span>
+        <span>© 2026 Carnet de Lecture — Le Grimoire</span>
         <div class="footer-links">
           <router-link to="/legal">Mentions Légales & CGU</router-link>
-          <span>•</span>
-          <router-link to="/support">Support</router-link>
+          <template v-if="isAuthenticated">
+            <span aria-hidden="true">•</span>
+            <router-link to="/support">Support</router-link>
+          </template>
         </div>
       </div>
     </footer>
+
+    <!-- Système global de notifications, confirmation et recherche rapide (Ctrl+K) -->
+    <ToastContainer />
+    <ConfirmDialog />
+    <CommandPalette v-if="isAuthenticated" />
   </div>
 </template>
+
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 import Navbar from './Navbar.vue';
 import MobileMenu from './MobileMenu.vue';
 import ThemeDecorations from '../Shared/ThemeDecorations.vue';
+import ToastContainer from '../Shared/ToastContainer.vue';
+import ConfirmDialog from '../Shared/ConfirmDialog.vue';
+import CommandPalette from '../Shared/CommandPalette.vue';
 import { useTheme } from '../../composables/useTheme';
 
-const router = useRouter();
 const route = useRoute();
 const { activeTheme, activeSeason, fetchTheme } = useTheme();
 
 const mobileMenuOpen = ref(false);
+const isAuthenticated = ref(Boolean(localStorage.getItem('auth_token')));
 
-// Ne pas afficher la navbar sur la Landing, le Login, le Register et les routes d'admin
+watch(
+  () => route.fullPath,
+  () => {
+    isAuthenticated.value = Boolean(localStorage.getItem('auth_token'));
+    mobileMenuOpen.value = false;
+  }
+);
+
+// Ne pas afficher la navbar connectée sur Landing, Login, Register, Admin, ni sur Legal hors connexion
 const showNavbar = computed(() => {
-  return !['Landing', 'Login', 'Register'].includes(route.name) && !route.path.startsWith('/admin');
+  if (['Landing', 'Login', 'Register'].includes(route.name)) return false;
+  if (route.path.startsWith('/admin')) return false;
+  if (route.name === 'Legal' && !isAuthenticated.value) return false;
+  return true;
+});
+
+const showFooter = computed(() => {
+  if (route.path.startsWith('/admin')) return false;
+  if (['Login', 'Register'].includes(route.name)) return false;
+  return true;
 });
 
 onMounted(async () => {
@@ -49,71 +76,40 @@ onMounted(async () => {
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=MedievalSharp&display=swap');
-
-/* Variables CSS globales (Fallback par défaut : Automne) */
-:root {
-  --bg-color: #fff7ed;
-  --text-color: #2c1e16; /* Couleur encre d'écriture */
-  --primary-color: #721c24; /* Le rouge profond de notre thème */
-  --paper-grain-opacity: 0.5;
-}
-
-body {
-  /* Le bg-color est initialement défini par la variable du thème, mais on peut le surcharger pour le parchemin global */
-  background-color: var(--bg-color, #f4ebd8);
-  
-  /* Texture de papier et vignette globales */
-  background-image: 
-      url('https://www.transparenttextures.com/patterns/aged-paper.png'),
-      radial-gradient(circle at center, transparent 40%, rgba(139, 69, 19, 0.4) 120%);
-  background-blend-mode: multiply; 
-  background-repeat: repeat;
-  background-attachment: fixed; /* Pour éviter que le fond bouge au scroll */
-  
-  /* Transition douce lors du changement de thème */
-  transition: background-color 0.5s ease, color 0.5s ease;
-  margin: 0;
-}
-
-body, p, span, a, li, input, textarea, button {
-  font-family: 'Cormorant Garamond', serif;
-  color: #2c1e16; /* Couleur encre d'écriture */
-  font-size: 1.1rem;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'MedievalSharp', cursive; /* Aspect Enluminure */
-  color: #721c24; /* Le rouge profond de notre thème */
-  font-weight: normal;
-  margin-bottom: 1rem;
-  margin-top: 0;
-}
-
 .app-layout {
   position: relative;
   min-height: 100vh;
   display: flex;
-  flex-direction: column; /* Changed from row for sidebar to column for navbar */
+  flex-direction: column;
 }
 
 .main-content {
-  flex: 1; /* Prend l'espace restant */
+  flex: 1;
   position: relative;
   z-index: 1;
   padding: 2rem;
   width: 100%;
-  max-width: 1600px; /* Limit max width for readability */
+  max-width: 1600px;
   margin: 0 auto;
+}
+
+.main-content.public-main {
+  padding: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .main-content {
+    padding: 1.25rem 1rem;
+  }
 }
 
 .app-footer {
   position: relative;
   z-index: 2;
   margin-top: auto;
-  padding: 1.5rem 2rem;
-  border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
-  background: var(--bg-card, rgba(255, 255, 255, 0.6));
+  padding: 1.25rem 2rem;
+  border-top: 1px solid var(--color-border, rgba(44, 30, 22, 0.15));
+  background: var(--color-surface, rgba(255, 252, 245, 0.85));
   backdrop-filter: blur(8px);
 }
 
@@ -123,8 +119,8 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.88rem;
-  color: var(--text-secondary, #64748b);
+  font-size: 0.92rem;
+  color: var(--color-text-muted, #6e563a);
   flex-wrap: wrap;
   gap: 1rem;
 }
@@ -136,12 +132,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .footer-links a {
-  color: var(--text-secondary, #64748b);
+  color: var(--color-text-muted, #6e563a);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 .footer-links a:hover {
-  color: var(--primary, #2563eb);
+  color: var(--color-primary, #721c24);
+  text-decoration: underline;
 }
 </style>

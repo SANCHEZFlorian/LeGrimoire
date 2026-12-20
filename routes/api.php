@@ -63,22 +63,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admin Routes
     Route::prefix('admin')->middleware('role:admin,moderator,librarian')->group(function () {
-        // Placeholder routes for admin dashboard
-        Route::get('/dashboard', function () {
-            return response()->json(['message' => 'Admin dashboard data']);
-        });
+        Route::get('/dashboard', [App\Http\Controllers\Api\AdminController::class, 'dashboard']);
 
-        // Specifc roles
         Route::middleware('role:admin')->group(function () {
-            Route::get('/users', function () { return response()->json(['message' => 'Users list']); });
+            Route::get('/users', [App\Http\Controllers\Api\AdminController::class, 'users']);
         });
 
         Route::middleware('role:admin,moderator')->group(function () {
-            Route::get('/moderation', function () { return response()->json(['message' => 'Moderation data']); });
+            Route::get('/moderation', [App\Http\Controllers\Api\AdminController::class, 'moderation']);
         });
 
         Route::middleware('role:admin,librarian')->group(function () {
-            Route::get('/catalog', function () { return response()->json(['message' => 'Catalog data']); });
+            Route::get('/catalog', [App\Http\Controllers\Api\AdminController::class, 'catalog']);
         });
     });
 });

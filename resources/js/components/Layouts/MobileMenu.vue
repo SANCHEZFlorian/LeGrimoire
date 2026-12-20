@@ -18,27 +18,8 @@
 
 
 
-        <div class="mobile-nav-section">
-          <h4>Ma Bibliothèque</h4>
-          <router-link to="/tracker" class="mobile-nav-item" @click="$emit('close')">
-            <Icon name="PhBooks" weight="duotone" /> Tous mes livres
-          </router-link>
-          <router-link to="/wishlist" class="mobile-nav-item" @click="$emit('close')">
-            <Icon name="PhShoppingCart" weight="duotone" /> Wishlist
-          </router-link>
-          <router-link to="/tbr" class="mobile-nav-item" @click="$emit('close')">
-            <Icon name="PhBookmarks" weight="duotone" /> Pile à lire
-          </router-link>
-          <router-link to="/favorites" class="mobile-nav-item" @click="$emit('close')">
-            <Icon name="PhHeart" weight="fill" /> Favoris
-          </router-link>
-          <router-link to="/reviews" class="mobile-nav-item" @click="$emit('close')">
-            <Icon name="PhStar" weight="fill" /> Reviews
-          </router-link>
-        </div>
-
-        <router-link to="/reading" class="mobile-nav-item" @click="$emit('close')">
-          <Icon name="PhBookOpen" weight="duotone" /> Lectures en cours
+        <router-link to="/tracker" class="mobile-nav-item" @click="$emit('close')">
+          <Icon name="PhBooks" weight="duotone" /> Ma Bibliothèque
         </router-link>
 
         <router-link to="/chronicle" class="mobile-nav-item" @click="$emit('close')">

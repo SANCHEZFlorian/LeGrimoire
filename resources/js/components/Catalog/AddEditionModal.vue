@@ -31,7 +31,7 @@
           <div class="form-row">
             <div class="form-group">
               <label>Date de parution</label>
-              <input type="date" v-model="form.publication_date" />
+              <CustomDatePicker v-model="form.publication_date" placeholder="Date de parution" />
             </div>
 
             <div class="form-group">
@@ -98,6 +98,7 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import axios from 'axios';
+import { toast } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 
@@ -173,11 +174,12 @@ const submit = async () => {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
 
+    toast.success('Édition ajoutée au catalogue.');
     emit('created', response.data);
     emit('close');
   } catch (error) {
     console.error("Erreur lors de l'ajout d'édition", error);
-    alert("Une erreur est survenue lors de l'ajout de l'édition.");
+    toast.error("Une erreur est survenue lors de l'ajout de l'édition.");
   } finally {
     isSubmitting.value = false;
   }

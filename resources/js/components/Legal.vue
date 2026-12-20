@@ -1,5 +1,13 @@
 <template>
   <div class="legal-page">
+    <div class="legal-top-nav" v-if="!isAuthenticated">
+      <router-link to="/" class="back-link">
+        <Icon name="PhArrowLeft" weight="bold" size="16" />
+        <span>Retour à l'accueil</span>
+      </router-link>
+      <router-link to="/login" class="login-shortcut">Me connecter</router-link>
+    </div>
+
     <div class="legal-header">
       <h1 class="page-title"><Icon name="PhScales" weight="duotone" /> Informations Légales & Confidentialité</h1>
       <p class="page-subtitle">Transparence, respect de votre vie privée et cadre d'utilisation du Carnet de Lecture.</p>
@@ -101,10 +109,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import Icon from './Shared/Icon.vue'
+import { ref, computed } from 'vue';
+import Icon from './Shared/Icon.vue';
 
-const activeTab = ref('mentions')
+const activeTab = ref('mentions');
+const isAuthenticated = computed(() => Boolean(localStorage.getItem('auth_token')));
 </script>
 
 <style scoped>
@@ -119,19 +128,54 @@ const activeTab = ref('mentions')
   text-align: center;
 }
 
+.legal-top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-text-muted, #6e563a);
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.back-link:hover {
+  color: var(--color-primary, #721c24);
+}
+
+.login-shortcut {
+  padding: 0.4rem 1rem;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-primary, #721c24);
+  color: var(--color-primary, #721c24);
+  font-weight: 600;
+  font-size: 0.92rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.login-shortcut:hover {
+  background: var(--color-primary, #721c24);
+  color: #ffffff;
+}
+
 .page-title {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 1.85rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--color-primary, #721c24);
 }
 
 .page-subtitle {
   margin-top: 0.5rem;
-  font-size: 1rem;
-  color: var(--text-secondary, #64748b);
+  font-size: 1.05rem;
+  color: var(--color-text-muted, #6e563a);
 }
 
 .legal-tabs {
@@ -147,43 +191,43 @@ const activeTab = ref('mentions')
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 1.25rem;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  color: var(--text-secondary, #64748b);
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  color: var(--color-text, #2c1e16);
+  background: var(--color-surface, rgba(255, 252, 245, 0.9));
+  border: 1px solid var(--color-border, rgba(44, 30, 22, 0.2));
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .tab-btn:hover {
-  color: var(--text-primary, #0f172a);
-  border-color: var(--primary, #3b82f6);
+  color: var(--color-primary, #721c24);
+  border-color: var(--color-primary, #721c24);
 }
 
 .tab-btn.active {
   color: #ffffff;
-  background: var(--primary, #2563eb);
-  border-color: var(--primary, #2563eb);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  background: var(--color-primary, #721c24);
+  border-color: var(--color-primary, #721c24);
+  box-shadow: 0 4px 12px rgba(114, 28, 36, 0.25);
 }
 
 .legal-content {
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--color-surface, rgba(255, 252, 245, 0.92));
+  border: 1px solid var(--color-border, rgba(44, 30, 22, 0.18));
   border-radius: 16px;
   padding: 2.25rem;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card, 0 4px 20px rgba(44, 30, 22, 0.08));
 }
 
 .legal-section h2 {
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--color-primary, #721c24);
   margin-top: 1.75rem;
   margin-bottom: 0.75rem;
-  border-bottom: 2px solid var(--border-color, #f1f5f9);
+  border-bottom: 1px solid var(--color-border, rgba(44, 30, 22, 0.15));
   padding-bottom: 0.4rem;
 }
 
@@ -192,21 +236,22 @@ const activeTab = ref('mentions')
 }
 
 .legal-section p {
-  color: var(--text-secondary, #334155);
+  color: var(--color-text, #2c1e16);
   line-height: 1.7;
   margin-bottom: 1rem;
 }
 
 .legal-section ul {
+  list-style-type: disc;
   padding-left: 1.5rem;
-  color: var(--text-secondary, #334155);
+  color: var(--color-text, #2c1e16);
   line-height: 1.7;
   margin-bottom: 1rem;
 }
 
 .legal-link {
-  color: var(--primary, #2563eb);
+  color: var(--color-primary, #721c24);
   text-decoration: underline;
-  font-weight: 500;
+  font-weight: 600;
 }
 </style>

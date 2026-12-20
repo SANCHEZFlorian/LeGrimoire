@@ -16,34 +16,9 @@
 
 
 
-        <div class="nav-item dropdown-trigger" @mouseenter="showLibrary = true" @mouseleave="showLibrary = false">
-          <div class="dropdown-label">
-            <Icon name="PhBooks" weight="duotone" />
-            <span>Ma Bibliothèque</span>
-            <Icon name="PhCaretDown" weight="bold" size="14" class="caret" />
-          </div>
-          <div class="dropdown-menu" v-show="showLibrary">
-            <router-link to="/tracker" class="dropdown-item">
-              <Icon name="PhBooks" weight="duotone" /> Tous mes livres
-            </router-link>
-            <router-link to="/wishlist" class="dropdown-item">
-              <Icon name="PhShoppingCart" weight="duotone" /> Wishlist
-            </router-link>
-            <router-link to="/tbr" class="dropdown-item">
-              <Icon name="PhBookmarks" weight="duotone" /> Pile à lire
-            </router-link>
-            <router-link to="/favorites" class="dropdown-item">
-              <Icon name="PhHeart" weight="fill" /> Favoris
-            </router-link>
-            <router-link to="/reviews" class="dropdown-item">
-              <Icon name="PhStar" weight="fill" /> Reviews
-            </router-link>
-          </div>
-        </div>
-
-        <router-link to="/reading" class="nav-item">
-          <Icon name="PhBookOpen" weight="duotone" />
-          <span>Lectures en cours</span>
+        <router-link to="/tracker" class="nav-item" :class="{ 'router-link-active': isLibraryRoute }">
+          <Icon name="PhBooks" weight="duotone" />
+          <span>Ma Bibliothèque</span>
         </router-link>
 
         <router-link to="/chronicle" class="nav-item">
@@ -53,6 +28,13 @@
       </nav>
 
       <div class="navbar-right desktop-only">
+        <Tooltip text="Recherche rapide (Ctrl+K)">
+          <button type="button" class="cmd-trigger-btn" @click="openCommandPalette">
+            <Icon name="PhMagnifyingGlass" weight="bold" size="16" />
+            <kbd>Ctrl K</kbd>
+          </button>
+        </Tooltip>
+
         <router-link to="/catalog" class="nav-item" style="padding:0;">
           <div class="add-btn">
             <Icon name="PhPlusCircle" weight="fill" size="20" />
@@ -98,24 +80,35 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import axios from 'axios';
 import Icon from '../Shared/Icon.vue';
 
 const router = useRouter();
+const route = useRoute();
 
-const showLibrary = ref(false);
-const showAdd = ref(false);
 const showProfile = ref(false);
 const user = ref(null);
+const isLibraryRoute = computed(() =>
+  ['/library', '/reading', '/tracker', '/tbr', '/wishlist', '/sagas', '/favorites', '/reviews'].includes(route.path)
+);
+
+const openCommandPalette = () => {
+  window.dispatchEvent(new CustomEvent('open-command-palette'));
+};
 
 onMounted(async () => {
+  if (!localStorage.getItem('auth_token')) return;
   try {
     const response = await axios.get('/api/user');
     user.value = response.data;
   } catch (e) {
-    console.error('Erreur lors du chargement de l\'utilisateur', e);
+    if (e.response?.status === 401) {
+      localStorage.removeItem('auth_token');
+    } else {
+      console.error('Erreur lors du chargement de l\'utilisateur', e);
+    }
   }
 });
 
@@ -264,6 +257,28 @@ const logout = async () => {
   gap: 1rem;
 }
 
+.cmd-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  transition: all 0.18s ease;
+}
+.cmd-trigger-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.cmd-trigger-btn kbd {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .add-btn {
   display: flex;
   align-items: center;
@@ -277,7 +292,29 @@ const logout = async () => {
   transition: all 0.2s;
 }
 
-.nav-item:hover .add-btn {
+.nav-item:hover .cmd-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  transition: all 0.18s ease;
+}
+.cmd-trigger-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.cmd-trigger-btn kbd {
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.add-btn {
   background-color: var(--color-primary-light, rgba(114, 28, 36, 0.1));
 }
 

@@ -44,6 +44,10 @@ const props = defineProps({
     type: Array,
     required: true
   },
+  monthlyStarted: {
+    type: Array,
+    default: () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  },
   monthlyPages: {
     type: Array,
     default: () => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -63,15 +67,36 @@ const currentTotal = computed(() => {
 
 const chartData = computed(() => {
   const isBooks = mode.value === 'books'
+  if (isBooks) {
+    return {
+      labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+      datasets: [
+        {
+          label: 'Commencés',
+          backgroundColor: 'rgba(184, 134, 11, 0.55)',
+          hoverBackgroundColor: '#b8860b',
+          borderRadius: 6,
+          data: props.monthlyStarted || []
+        },
+        {
+          label: 'Terminés',
+          backgroundColor: '#721c24',
+          hoverBackgroundColor: '#922b37',
+          borderRadius: 6,
+          data: props.monthlyStats
+        }
+      ]
+    }
+  }
   return {
     labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
     datasets: [
       {
-        label: isBooks ? 'Livres lus' : 'Pages lues',
-        backgroundColor: isBooks ? '#721c24' : '#2b5876',
-        hoverBackgroundColor: isBooks ? '#922b37' : '#4e4376',
+        label: 'Pages lues',
+        backgroundColor: '#2b5876',
+        hoverBackgroundColor: '#4e4376',
         borderRadius: 6,
-        data: isBooks ? props.monthlyStats : (props.monthlyPages || [])
+        data: props.monthlyPages || []
       }
     ]
   }
@@ -83,7 +108,12 @@ const chartOptions = computed(() => ({
   backgroundColor: 'transparent',
   plugins: {
     legend: {
-      display: false
+      display: mode.value === 'books',
+      position: 'top',
+      labels: {
+        usePointStyle: true,
+        boxWidth: 10
+      }
     },
     tooltip: {
       backgroundColor: 'rgba(26, 18, 14, 0.95)',
@@ -95,7 +125,9 @@ const chartOptions = computed(() => ({
       callbacks: {
         label: (context) => {
           const val = context.parsed.y || 0
-          return mode.value === 'books' ? ` ${val} livre(s) lu(s)` : ` ${val.toLocaleString()} pages lues`
+          return mode.value === 'books'
+            ? ` ${context.dataset.label} : ${val} livre(s)`
+            : ` ${val.toLocaleString()} pages lues`
         }
       }
     }

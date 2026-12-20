@@ -74,12 +74,12 @@
 
             <div class="form-group" v-if="form.status === 'reading' || form.status === 'finished'">
               <label>Date de début</label>
-              <input type="date" v-model="form.start_date" />
+              <CustomDatePicker v-model="form.start_date" placeholder="Date de début" />
             </div>
 
             <div class="form-group" v-if="form.status === 'finished'">
               <label>Date de fin</label>
-              <input type="date" v-model="form.end_date" />
+              <CustomDatePicker v-model="form.end_date" placeholder="Date de fin" />
             </div>
           </div>
 
@@ -89,7 +89,7 @@
             <CustomSelect v-model="form.priority" :options="[
               { value: 'low', label: 'Basse' },
               { value: 'medium', label: 'Moyenne' },
-              { value: '🔥 high', label: '🔥 Haute (Prioritaire)' }
+              { value: 'high', label: 'Haute (Prioritaire)' }
             ]" />
           </div>
 
@@ -121,6 +121,7 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import axios from 'axios';
+import { toast } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 
@@ -182,14 +183,15 @@ const submit = async () => {
     };
 
     const response = await axios.post('/api/readings', payload);
+    toast.success('Ouvrage ajouté à votre bibliothèque.');
     emit('added', response.data);
     emit('close');
   } catch (error) {
     if (error.response && error.response.status === 409) {
-      alert("Ce livre est déjà dans votre bibliothèque !");
+      toast.warning("Ce livre est déjà dans votre bibliothèque.");
     } else {
       console.error("Erreur lors de l'ajout", error);
-      alert("Une erreur est survenue lors de l'ajout à votre bibliothèque.");
+      toast.error("Une erreur est survenue lors de l'ajout à votre bibliothèque.");
     }
   } finally {
     isSubmitting.value = false;

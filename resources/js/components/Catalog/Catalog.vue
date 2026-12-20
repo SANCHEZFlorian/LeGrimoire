@@ -247,6 +247,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import axios from 'axios';
+import { toast } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 import AddToLibraryModal from './AddToLibraryModal.vue';
 import AddEditionModal from './AddEditionModal.vue';
@@ -368,7 +369,7 @@ const importGoogleWorkAndOpenLibrary = async (gWork) => {
     openAddToLibrary(newWork, newWork.editions && newWork.editions.length > 0 ? newWork.editions[0] : null);
   } catch(e) {
     console.error(e);
-    alert("Erreur lors de l'import");
+    toast.error("Erreur lors de l'import de l'ouvrage.");
   } finally {
     importingWork.value = false;
   }

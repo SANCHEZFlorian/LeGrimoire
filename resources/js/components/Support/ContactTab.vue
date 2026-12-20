@@ -26,6 +26,7 @@
 <script setup>
 import { ref } from 'vue';
 import axios from 'axios';
+import { toast } from '../../composables/useFeedback';
 
 const form = ref({ subject: '', message: '' });
 const loading = ref(false);
@@ -36,9 +37,10 @@ const submit = async () => {
   try {
     await axios.post('/api/support/tickets', form.value);
     success.value = true;
+    toast.success('Votre message a bien été envoyé.');
   } catch(e) {
     console.error(e);
-    alert('Une erreur est survenue lors de l\'envoi.');
+    toast.error("Une erreur est survenue lors de l'envoi.");
   } finally {
     loading.value = false;
   }

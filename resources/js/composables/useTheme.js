@@ -1,27 +1,19 @@
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import axios from 'axios';
 
 // État partagé globalement
 const activeTheme = ref('grimoire');
 const activeSeason = ref('printemps');
 const themeMode = ref('auto'); // auto, fixed, chronicle_auto
+const effectsEnabled = ref(true);
 
 export function useTheme() {
-  const fetchTheme = async () => {
-    try {
-      const { data } = await axios.get('/api/theme');
-      activeTheme.value = data.theme_name || 'grimoire';
-      activeSeason.value = data.active_season || getCurrentSeason();
-      themeMode.value = data.theme_mode || 'auto';
-      
-      applyTheme();
-    } catch (e) {
-      console.error("Erreur récupération thème", e);
-      // Fallback
-      activeTheme.value = 'grimoire';
-      activeSeason.value = getCurrentSeason();
-      applyTheme();
-    }
+  const getCurrentSeason = () => {
+    const month = new Date().getMonth() + 1;
+    if (month >= 3 && month <= 5) return 'printemps';
+    if (month >= 6 && month <= 8) return 'ete';
+    if (month >= 9 && month <= 11) return 'automne';
+    return 'hiver';
   };
 
   const applyTheme = () => {
@@ -29,12 +21,30 @@ export function useTheme() {
     document.documentElement.setAttribute('data-season', activeSeason.value);
   };
 
-  const getCurrentSeason = () => {
-    const month = new Date().getMonth() + 1; // 1-12
-    if (month >= 3 && month <= 5) return 'printemps';
-    if (month >= 6 && month <= 8) return 'ete';
-    if (month >= 9 && month <= 11) return 'automne';
-    return 'hiver';
+  const fetchTheme = async () => {
+    try {
+      const { data } = await axios.get('/api/theme');
+      activeTheme.value = data.theme_name || 'grimoire';
+      activeSeason.value = data.active_season || getCurrentSeason();
+      themeMode.value = data.theme_mode || 'auto';
+      applyTheme();
+
+      if (localStorage.getItem('auth_token')) {
+        try {
+          const prefs = await axios.get('/api/user/preferences');
+          if (typeof prefs.data.enable_theme_effects === 'boolean') {
+            effectsEnabled.value = prefs.data.enable_theme_effects;
+          }
+        } catch {
+          // Ignore silently
+        }
+      }
+    } catch (e) {
+      console.error('Erreur récupération thème', e);
+      activeTheme.value = 'grimoire';
+      activeSeason.value = getCurrentSeason();
+      applyTheme();
+    }
   };
 
   const updateTheme = async (mode, theme, season) => {
@@ -42,24 +52,30 @@ export function useTheme() {
       await axios.post('/api/theme', {
         theme_mode: mode,
         theme_name: theme,
-        fixed_season: season
+        fixed_season: season,
       });
       activeTheme.value = theme;
       activeSeason.value = mode === 'auto' ? getCurrentSeason() : season;
       themeMode.value = mode;
       applyTheme();
     } catch (e) {
-      console.error("Erreur maj thème", e);
+      console.error('Erreur maj thème', e);
     }
+  };
+
+  const setEffectsEnabled = (enabled) => {
+    effectsEnabled.value = Boolean(enabled);
   };
 
   return {
     activeTheme,
     activeSeason,
     themeMode,
+    effectsEnabled,
     fetchTheme,
     applyTheme,
     updateTheme,
-    getCurrentSeason
+    setEffectsEnabled,
+    getCurrentSeason,
   };
 }

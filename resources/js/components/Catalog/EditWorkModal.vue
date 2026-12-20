@@ -110,6 +110,7 @@
 <script setup>
 import { ref, reactive, watch } from 'vue';
 import axios from 'axios';
+import { toast, confirmAction } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 
@@ -183,11 +184,12 @@ const submit = async () => {
     };
 
     const response = await axios.put(`/api/catalog/works/${props.work.id}`, payload);
+    toast.success('Œuvre mise à jour.');
     emit('updated', response.data);
     emit('close');
   } catch (error) {
     console.error("Erreur mise à jour œuvre", error);
-    alert("Une erreur est survenue lors de la mise à jour de l'œuvre.");
+    toast.error("Une erreur est survenue lors de la mise à jour de l'œuvre.");
   } finally {
     isSubmitting.value = false;
   }
@@ -195,15 +197,22 @@ const submit = async () => {
 
 const deleteWork = async () => {
   if (!props.work) return;
-  if (!confirm(`Voulez-vous vraiment supprimer l'œuvre "${props.work.title}" et toutes ses éditions du catalogue ?`)) return;
+  const confirmed = await confirmAction({
+    title: "Supprimer l'œuvre",
+    message: `Voulez-vous vraiment supprimer l'œuvre "${props.work.title}" et toutes ses éditions du catalogue ?`,
+    confirmLabel: 'Supprimer',
+    variant: 'danger',
+  });
+  if (!confirmed) return;
 
   try {
     await axios.delete(`/api/catalog/works/${props.work.id}`);
+    toast.success('Œuvre supprimée du catalogue.');
     emit('deleted', props.work.id);
     emit('close');
   } catch (error) {
     console.error("Erreur suppression œuvre", error);
-    alert("Erreur lors de la suppression de l'œuvre.");
+    toast.error("Erreur lors de la suppression de l'œuvre.");
   }
 };
 </script>

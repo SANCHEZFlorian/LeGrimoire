@@ -60,9 +60,11 @@
             v-model="searchQuery" 
             placeholder="Rechercher par titre, auteur, saga..." 
           />
-          <button v-if="searchQuery" class="clear-btn" @click="searchQuery = ''" type="button" title="Effacer la recherche">
-            <Icon name="PhX" weight="bold" />
-          </button>
+          <Tooltip v-if="searchQuery" text="Effacer la recherche">
+            <button class="clear-btn" @click="searchQuery = ''" type="button" aria-label="Effacer la recherche">
+              <Icon name="PhX" weight="bold" />
+            </button>
+          </Tooltip>
         </div>
 
         <div class="filters-bar">
@@ -70,11 +72,11 @@
             <label>Statut</label>
             <CustomSelect v-model="filterStatus" :options="[
               { value: 'all', label: 'Tous les statuts' },
-              { value: 'reading', label: '📖 En cours' },
-              { value: 'finished', label: '✅ Lus (Terminés)' },
-              { value: 'to_read', label: '⏳ À lire (PAL)' },
-              { value: 'wishlist', label: '✨ Wishlist' },
-              { value: 'dnf', label: '❌ Abandonnés (DNF)' }
+              { value: 'reading', label: 'En cours' },
+              { value: 'finished', label: 'Lus (Terminés)' },
+              { value: 'to_read', label: 'À lire (PAL)' },
+              { value: 'wishlist', label: 'Wishlist' },
+              { value: 'dnf', label: 'Abandonnés (DNF)' }
             ]" />
           </div>
 
@@ -98,12 +100,12 @@
           <div class="filter-group">
             <label>Trier par</label>
             <CustomSelect v-model="sortBy" :options="[
-              { value: 'recent', label: '📅 Plus récents d\'abord' },
-              { value: 'oldest', label: '📅 Plus anciens d\'abord' },
-              { value: 'rating_desc', label: '⭐ Meilleures notes' },
-              { value: 'title_asc', label: '🔤 Titre (A → Z)' },
-              { value: 'author_asc', label: '✍️ Auteur (A → Z)' },
-              { value: 'progress_desc', label: '📊 Progression (%)' }
+              { value: 'recent', label: 'Plus récents d\'abord' },
+              { value: 'oldest', label: 'Plus anciens d\'abord' },
+              { value: 'rating_desc', label: 'Meilleures notes' },
+              { value: 'title_asc', label: 'Titre (A → Z)' },
+              { value: 'author_asc', label: 'Auteur (A → Z)' },
+              { value: 'progress_desc', label: 'Progression (%)' }
             ]" />
           </div>
         </div>
@@ -153,7 +155,7 @@
                   {{ getStatusLabel(reading.status) }}
                 </span>
                 <span v-if="reading.rating != null" class="card-rating">
-                  ⭐ {{ formatRating(reading.rating) }}
+                  <Icon name="PhStar" weight="fill" size="14" /> {{ formatRating(reading.rating) }}
                 </span>
               </div>
 
@@ -177,30 +179,33 @@
 
                 <!-- Contrôles rapides en 1 clic -->
                 <div class="quick-controls-row">
-                  <button
-                    type="button"
-                    class="btn-quick-step"
-                    @click="quickUpdatePages(reading, 10)"
-                    title="Ajouter 10 pages lues"
-                  >
-                    +10 p.
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-quick-step"
-                    @click="quickUpdatePages(reading, 50)"
-                    title="Ajouter 50 pages lues"
-                  >
-                    +50 p.
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-quick-step finish-step"
-                    @click="quickFinishBook(reading)"
-                    title="Marquer comme lu"
-                  >
-                    <Icon name="PhCheckCircle" weight="bold" /> Lu
-                  </button>
+                  <Tooltip text="Ajouter 10 pages lues">
+                    <button
+                      type="button"
+                      class="btn-quick-step"
+                      @click="quickUpdatePages(reading, 10)"
+                    >
+                      +10 p.
+                    </button>
+                  </Tooltip>
+                  <Tooltip text="Ajouter 50 pages lues">
+                    <button
+                      type="button"
+                      class="btn-quick-step"
+                      @click="quickUpdatePages(reading, 50)"
+                    >
+                      +50 p.
+                    </button>
+                  </Tooltip>
+                  <Tooltip text="Marquer comme lu">
+                    <button
+                      type="button"
+                      class="btn-quick-step finish-step"
+                      @click="quickFinishBook(reading)"
+                    >
+                      <Icon name="PhCheckCircle" weight="bold" /> Lu
+                    </button>
+                  </Tooltip>
                 </div>
               </div>
 
@@ -224,12 +229,30 @@
             <thead>
               <tr>
                 <th class="th-cover">Livre</th>
-                <th>Titre & Saga</th>
-                <th>Auteur</th>
-                <th>Statut</th>
-                <th>Format</th>
-                <th>Progression</th>
-                <th>Note</th>
+                <th class="th-sortable" @click="toggleColumnSort('title')">
+                  <span>Titre & Saga</span>
+                  <Icon v-if="tableSort.key === 'title'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
+                <th class="th-sortable" @click="toggleColumnSort('author')">
+                  <span>Auteur</span>
+                  <Icon v-if="tableSort.key === 'author'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
+                <th class="th-sortable" @click="toggleColumnSort('status')">
+                  <span>Statut</span>
+                  <Icon v-if="tableSort.key === 'status'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
+                <th class="th-sortable" @click="toggleColumnSort('format')">
+                  <span>Format</span>
+                  <Icon v-if="tableSort.key === 'format'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
+                <th class="th-sortable" @click="toggleColumnSort('progress')">
+                  <span>Progression</span>
+                  <Icon v-if="tableSort.key === 'progress'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
+                <th class="th-sortable" @click="toggleColumnSort('rating')">
+                  <span>Note</span>
+                  <Icon v-if="tableSort.key === 'rating'" :name="tableSort.dir === 'asc' ? 'PhArrowUp' : 'PhArrowDown'" weight="bold" size="13" />
+                </th>
                 <th class="th-actions">Action</th>
               </tr>
             </thead>
@@ -267,7 +290,7 @@
                   <span v-else class="text-muted">—</span>
                 </td>
                 <td class="td-rating">
-                  <span v-if="reading.rating != null" class="table-rating-pill">⭐ {{ formatRating(reading.rating) }}</span>
+                  <span v-if="reading.rating != null" class="table-rating-pill"><Icon name="PhStar" weight="fill" size="13" /> {{ formatRating(reading.rating) }}</span>
                   <span v-else class="text-muted">—</span>
                 </td>
                 <td class="td-actions" @click.stop>
@@ -283,24 +306,45 @@
 
       <!-- ════════ MODE 3 : ÉTAGÈRE EN BOIS HISTORIQUE ════════ -->
       <section v-else-if="viewMode === 'shelf'" class="shelf-section">
-        <h2 class="section-title">
-          <Icon name="PhBookshelf" weight="duotone" /> Étagère
-          <span class="shelf-count">({{ sortedAndFilteredBooks.length }})</span>
-        </h2>
-        <div class="wood-shelf">
-          <div class="books-container">
-            <div
-              v-for="reading in sortedAndFilteredBooks"
-              :key="reading.id"
-              class="book-spine"
-              @click="openDetail(reading)"
-              :style="{ backgroundColor: getSpineColor(reading) }"
-              :title="getTitle(reading) + ' par ' + getAuthor(reading)"
-            >
-              <span class="book-title">{{ getTitle(reading) }}</span>
+        <div class="shelf-section-header">
+          <h2 class="section-title">
+            <Icon name="PhBookshelf" weight="duotone" /> Bibliothèque en Bois
+            <span class="shelf-count">({{ sortedAndFilteredBooks.length }} ouvrages)</span>
+          </h2>
+          <span class="shelf-legend">Épaisseur selon les pages · Hauteur selon le format</span>
+        </div>
+
+        <div class="bookcase-frame" ref="bookcaseRef">
+          <div v-for="(row, rowIdx) in shelfRows" :key="rowIdx" class="wood-shelf">
+            <div class="books-container">
+              <Tooltip
+                v-for="reading in row"
+                :key="reading.id"
+                :text="`${getTitle(reading)} — ${getAuthor(reading)} (${getPagesCount(reading)} p.)`"
+              >
+                <div
+                  class="book-spine"
+                  :class="{
+                    'is-hardcover': (reading.format || reading.edition?.format) === 'Relié',
+                    'is-fav-spine': reading.is_favorite,
+                    'is-audio-spine': (reading.format || reading.edition?.format) === 'Audio'
+                  }"
+                  @click="openDetail(reading)"
+                  :style="getSpineStyle(reading)"
+                >
+                  <span class="spine-band top-band"></span>
+                  <span v-if="reading.work?.series_number" class="spine-series-num">#{{ reading.work.series_number }}</span>
+                  <span class="book-title">{{ getTitle(reading) }}</span>
+                  <span class="spine-meta-icon" v-if="reading.is_favorite || (reading.format || reading.edition?.format) === 'Audio'">
+                    <Icon v-if="reading.is_favorite" name="PhHeart" weight="fill" size="11" />
+                    <Icon v-else name="PhHeadphones" weight="fill" size="11" />
+                  </span>
+                  <span class="spine-band bottom-band"></span>
+                </div>
+              </Tooltip>
             </div>
+            <div class="shelf-plank"></div>
           </div>
-          <div class="shelf-plank"></div>
         </div>
       </section>
 
@@ -323,14 +367,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import axios from 'axios';
 import BookDetailModal from '../Shared/BookDetailModal.vue';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 import Tooltip from '../Shared/Tooltip.vue';
 
-const placeholder = 'https://via.placeholder.com/128x192.png?text=Pas+de+couverture';
+const placeholder = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='192' viewBox='0 0 128 192'><rect width='128' height='192' rx='6' fill='%232c1e16'/><rect x='8' y='8' width='112' height='176' rx='4' fill='none' stroke='%23b8860b' stroke-opacity='0.5'/><text x='64' y='100' text-anchor='middle' fill='%23faf6ee' font-family='Georgia,serif' font-size='12'>Couverture</text></svg>";
 const isLoading = ref(true);
 const readings = ref([]);
 const searchQuery = ref('');
@@ -338,7 +382,18 @@ const filterStatus = ref('all');
 const filterFormat = ref('all');
 const filterGenre = ref('all');
 const sortBy = ref('recent');
+const tableSort = ref({ key: null, dir: null }); // 3 états : null -> 'asc' -> 'desc' -> null
 const viewMode = ref('grid'); // 'grid' | 'list' | 'shelf'
+
+const toggleColumnSort = (key) => {
+  if (tableSort.value.key !== key) {
+    tableSort.value = { key, dir: 'asc' };
+  } else if (tableSort.value.dir === 'asc') {
+    tableSort.value = { key, dir: 'desc' };
+  } else {
+    tableSort.value = { key: null, dir: null };
+  }
+};
 const modalOpen = ref(false);
 const selectedReading = ref(null);
 const ratingSystem = ref('20_points');
@@ -366,6 +421,78 @@ const getTitle = (r) => r.work?.title || r.book?.title || 'Titre inconnu';
 const getAuthor = (r) => r.work?.author || r.book?.author || 'Auteur inconnu';
 const getSpineColor = (r) => r.edition?.spine_color || r.work?.spine_color || r.book?.spine_color || '#4A3525';
 const getPagesCount = (r) => Number(r.pages_count || r.edition?.default_pages_count || 1);
+
+const bookcaseRef = ref(null);
+const shelfWidth = ref(1100);
+let shelfResizeObserver = null;
+
+const updateShelfWidth = () => {
+  if (bookcaseRef.value) {
+    // Largeur intérieure disponible (hors paddings latéraux)
+    shelfWidth.value = Math.max(280, bookcaseRef.value.clientWidth - 68);
+  }
+};
+
+watch(viewMode, async (val) => {
+  if (val === 'shelf') {
+    await nextTick();
+    updateShelfWidth();
+    if (bookcaseRef.value && typeof ResizeObserver !== 'undefined') {
+      shelfResizeObserver?.disconnect();
+      shelfResizeObserver = new ResizeObserver(updateShelfWidth);
+      shelfResizeObserver.observe(bookcaseRef.value);
+    }
+  }
+});
+
+onUnmounted(() => {
+  shelfResizeObserver?.disconnect();
+});
+
+const getSpineWidth = (r) => {
+  const pages = getPagesCount(r);
+  return Math.min(62, Math.max(34, Math.round(30 + pages / 24)));
+};
+
+const getSpineStyle = (r) => {
+  const width = getSpineWidth(r);
+  const fmt = (r.format || r.edition?.format || '').toLowerCase();
+  let height = 192;
+  if (fmt.includes('reli')) height = 216;
+  else if (fmt.includes('poche')) height = 166;
+  else if (fmt.includes('audio')) height = 178;
+  else if (fmt.includes('num')) height = 184;
+  return {
+    backgroundColor: getSpineColor(r),
+    width: `${width}px`,
+    height: `${height}px`,
+  };
+};
+
+const shelfRows = computed(() => {
+  const list = sortedAndFilteredBooks.value;
+  const maxWidth = shelfWidth.value;
+  const gap = 3;
+  const rows = [];
+  let currentRow = [];
+  let currentWidth = 0;
+
+  for (const reading of list) {
+    const w = getSpineWidth(reading) + gap;
+    if (currentRow.length > 0 && currentWidth + w > maxWidth) {
+      rows.push(currentRow);
+      currentRow = [reading];
+      currentWidth = w;
+    } else {
+      currentRow.push(reading);
+      currentWidth += w;
+    }
+  }
+  if (currentRow.length > 0) {
+    rows.push(currentRow);
+  }
+  return rows;
+});
 
 const getProgressPct = (r) => {
   const current = Number(r.current_page || 0);
@@ -461,7 +588,22 @@ const sortedAndFilteredBooks = computed(() => {
     list = list.filter(r => getGenresList(r).includes(filterGenre.value));
   }
 
-  // Tri dynamique
+  // Tri dynamique (priorité au tri de colonne 3 états s'il est actif)
+  if (tableSort.value.key && tableSort.value.dir) {
+    const dir = tableSort.value.dir === 'asc' ? 1 : -1;
+    const key = tableSort.value.key;
+    list.sort((a, b) => {
+      if (key === 'title') return dir * getTitle(a).localeCompare(getTitle(b), 'fr', { sensitivity: 'base' });
+      if (key === 'author') return dir * getAuthor(a).localeCompare(getAuthor(b), 'fr', { sensitivity: 'base' });
+      if (key === 'status') return dir * getStatusLabel(a.status).localeCompare(getStatusLabel(b.status), 'fr', { sensitivity: 'base' });
+      if (key === 'format') return dir * (a.format || a.edition?.format || '').localeCompare(b.format || b.edition?.format || '', 'fr', { sensitivity: 'base' });
+      if (key === 'progress') return dir * (getProgressPct(a) - getProgressPct(b));
+      if (key === 'rating') return dir * ((Number(a.rating) || -1) - (Number(b.rating) || -1));
+      return 0;
+    });
+    return list;
+  }
+
   list.sort((a, b) => {
     if (sortBy.value === 'recent') {
       const da = new Date(a.updated_at || a.created_at || 0).getTime();
@@ -937,6 +1079,21 @@ const onDeleted = (deletedId) => {
   border-bottom: 1px solid var(--color-border);
 }
 
+.library-table th.th-sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.library-table th.th-sortable:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.library-table th.th-sortable span {
+  margin-right: 0.3rem;
+}
+
 .library-table td {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--color-border);
@@ -982,28 +1139,127 @@ const onDeleted = (deletedId) => {
 
 /* ══ ÉTAGÈRE EN BOIS HISTORIQUE ══ */
 .shelf-section { margin-bottom: 3rem; }
-.shelf-section h2 { margin-bottom: 1rem; }
+.shelf-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
 .shelf-count { font-weight: 400; color: var(--color-text-muted); font-size: 1rem; }
-.wood-shelf { padding: 2rem 2rem 0; }
+.shelf-legend { font-size: 0.86rem; color: var(--color-text-muted); font-style: italic; }
+
+.bookcase-frame {
+  background: linear-gradient(180deg, #2a1b12 0%, #1d120c 100%);
+  border: 10px solid #4a2e19;
+  border-radius: 12px;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.75), 0 18px 40px rgba(0, 0, 0, 0.28);
+  padding: 1.5rem 0 0.5rem;
+  overflow: hidden;
+}
+
+.wood-shelf {
+  padding: 1.25rem 1.25rem 0;
+  margin-bottom: 0.75rem;
+}
+
 .books-container {
-  display: flex; align-items: flex-end; justify-content: flex-start;
-  gap: 2px; padding: 0 20px; min-height: 220px; flex-wrap: wrap; position: relative; z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 0 14px;
+  min-height: 224px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  position: relative;
+  z-index: 1;
 }
+
 .shelf-plank {
-  width: 100%; height: 15px; background: linear-gradient(to bottom, #6b4423, #3e2714);
-  box-shadow: 0 5px 10px rgba(0,0,0,0.3); border-radius: 2px; margin-top: -2px; z-index: 0; position: relative;
+  width: calc(100% + 2.5rem);
+  margin-left: -1.25rem;
+  height: 18px;
+  background: linear-gradient(to bottom, #82532d 0%, #5c371b 55%, #3a2210 100%);
+  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 200, 0.25);
+  position: relative;
+  z-index: 2;
 }
+
 .book-spine {
-  width: 42px; height: 180px; border-radius: 3px 3px 0 0;
-  box-shadow: inset 4px 0 10px rgba(0,0,0,0.2), inset -2px 0 5px rgba(255,255,255,0.1);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: transform 0.2s ease; z-index: 1;
+  position: relative;
+  border-radius: 4px 4px 1px 1px;
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 18%,
+    rgba(0, 0, 0, 0.05) 55%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+  box-shadow: inset 2px 0 4px rgba(255, 255, 255, 0.14), inset -3px 0 8px rgba(0, 0, 0, 0.35), 2px 0 6px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4px;
+  cursor: pointer;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+  z-index: 1;
 }
-.book-spine:hover { transform: translateY(-10px); z-index: 10; }
+
+.book-spine:hover {
+  transform: translateY(-16px) rotate(-1.5deg);
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.55);
+  z-index: 20;
+}
+
+.spine-band {
+  width: 100%;
+  height: 3px;
+  background: rgba(234, 179, 8, 0.32);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.book-spine.is-hardcover .spine-band,
+.book-spine.is-fav-spine .spine-band {
+  height: 4px;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.4), rgba(253, 224, 71, 0.9), rgba(212, 175, 55, 0.4));
+}
+
+.spine-series-num {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #fde68a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  line-height: 1;
+}
+
+.spine-meta-icon {
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
+
 .book-title {
-  writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg);
-  color: #fff; font-size: 0.8rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 90%;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  color: #fdf8ef;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 132px;
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
 
 .empty-state {

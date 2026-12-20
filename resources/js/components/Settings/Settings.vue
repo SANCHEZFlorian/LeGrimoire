@@ -14,7 +14,7 @@
         <div class="theme-options">
           <div class="form-group">
             <label>Mode du thème</label>
-            <CustomSelect v-model="form.theme_mode" :options="[
+            <CustomSelect v-model="form.theme_mode" @change="autoSaveTheme" :options="[
               { value: 'auto', label: 'Automatique (Saisons auto)' },
               { value: 'fixed', label: 'Fixé (Toujours le même)' },
               { value: 'chronicle_auto', label: 'Fixé, Saisons auto sur Chronique' }
@@ -23,27 +23,38 @@
 
           <div class="form-group">
             <label>Thème principal</label>
-            <CustomSelect v-model="form.theme_name" :options="[
-              { value: 'grimoire', label: '🏰 Grimoire' },
-              { value: 'moderne', label: '⚡ Moderne' },
-              { value: 'romantique', label: '🌹 Romantique' },
-              { value: 'cottagecore', label: '🏡 Cottagecore' },
-              { value: 'dark-academia', label: '📜 Dark Academia' },
-              { value: 'florale', label: '🌸 Florale' },
-              { value: 'nature', label: '🌲 Nature' },
-              { value: 'animaux', label: '🦊 Animaux' }
+            <CustomSelect v-model="form.theme_name" @change="autoSaveTheme" :options="[
+              { value: 'grimoire', label: 'Grimoire (par défaut)' },
+              { value: 'moderne', label: 'Moderne' },
+              { value: 'romantique', label: 'Romantique' },
+              { value: 'cottagecore', label: 'Cottagecore' },
+              { value: 'dark-academia', label: 'Dark Academia' },
+              { value: 'florale', label: 'Florale' },
+              { value: 'nature', label: 'Nature' },
+              { value: 'animaux', label: 'Animaux' }
             ]" />
           </div>
 
           <div class="form-group" v-if="form.theme_mode !== 'auto'">
             <label>Saison (Variations)</label>
-            <CustomSelect v-model="form.fixed_season" :options="[
-              { value: 'printemps', label: '🌱 Printemps' },
-              { value: 'ete', label: '☀️ Été' },
-              { value: 'automne', label: '🍂 Automne' },
-              { value: 'hiver', label: '❄️ Hiver' }
+            <CustomSelect v-model="form.fixed_season" @change="autoSaveTheme" :options="[
+              { value: 'printemps', label: 'Printemps' },
+              { value: 'ete', label: 'Été' },
+              { value: 'automne', label: 'Automne' },
+              { value: 'hiver', label: 'Hiver' }
             ]" />
           </div>
+
+          <label class="effects-toggle-row">
+            <input type="checkbox" class="sr-only" v-model="form.enable_theme_effects" @change="autoSavePreferences" />
+            <span class="custom-switch" :class="{ checked: form.enable_theme_effects }">
+              <span class="switch-thumb"></span>
+            </span>
+            <span class="effects-toggle-text">
+              <strong>Effets d'ambiance synchronisés au thème</strong>
+              <small>Particules douces (poussière d'or, flocons, pétales, lucioles) adaptées au thème et à la saison.</small>
+            </span>
+          </label>
         </div>
       </section>
 
@@ -58,7 +69,7 @@
             class="rating-option"
             :class="{ selected: form.rating_system === opt.value }"
           >
-            <input type="radio" v-model="form.rating_system" :value="opt.value" />
+            <input type="radio" v-model="form.rating_system" :value="opt.value" @change="autoSavePreferences" />
             <div class="option-content">
               <span class="option-icon"><Icon :name="opt.icon" weight="duotone" /></span>
               <span class="option-label">{{ opt.label }}</span>
@@ -76,6 +87,7 @@
           <input
             type="number"
             v-model.number="form.reading_goal_annual"
+            @input="debouncedSavePreferences"
             min="1"
             max="999"
             placeholder="Ex: 24"
@@ -84,14 +96,6 @@
           <span class="goal-suffix">livres</span>
         </div>
       </section>
-
-      <!-- Bouton sauvegarder -->
-      <div class="save-section">
-        <button @click="save" class="btn-save" :disabled="isSaving">
-          {{ isSaving ? 'Sauvegarde...' : 'Sauvegarder les préférences' }}
-        </button>
-        <span v-if="savedMsg" class="saved-msg">{{ savedMsg }}</span>
-      </div>
     </div>
   </div>
 </template>
@@ -102,19 +106,83 @@ import axios from 'axios';
 import Icon from '../Shared/Icon.vue';
 import CustomSelect from '../Shared/CustomSelect.vue';
 import { useTheme } from '../../composables/useTheme';
+import { toast } from '../../composables/useFeedback';
+import { useTaxonomies } from '../../composables/useTaxonomies';
 
-const { updateTheme } = useTheme();
+const { updateTheme, setEffectsEnabled } = useTheme();
+const { customTaxonomies, loadTaxonomies, addCustomOption, removeCustomOption } = useTaxonomies();
+
+const taxonomyCategories = [
+  { key: 'sub_genres', label: 'Sous-genres personnalisés', placeholder: 'Ex: Romantasy gothique, Cozy Mystery...' },
+  { key: 'eras', label: 'Époques personnalisées', placeholder: 'Ex: Années folles, Victorien...' },
+  { key: 'story_types', label: "Types d'ouvrage personnalisés", placeholder: 'Ex: Webtoon, Manhwa, Light Novel...' },
+  { key: 'moods', label: 'Ambiances / Moods personnalisés', placeholder: 'Ex: Feel-good, Poétique, Tension...' },
+  { key: 'tropes', label: 'Tropes personnalisés', placeholder: 'Ex: Touch her and you die, Royal...' },
+];
+const newTaxoInputs = reactive({ sub_genres: '', eras: '', story_types: '', moods: '', tropes: '' });
+
+const addTaxoFromSettings = async (key) => {
+  const val = (newTaxoInputs[key] || '').trim();
+  if (!val) return;
+  await addCustomOption(key, val);
+  newTaxoInputs[key] = '';
+  markSaved();
+};
 
 const isLoading = ref(true);
-const isSaving = ref(false);
-const savedMsg = ref('');
+const saveState = ref('idle'); // 'idle' | 'saving' | 'saved'
+let goalTimer = null;
+let savedHideTimer = null;
+
+const markSaved = () => {
+  saveState.value = 'saved';
+  clearTimeout(savedHideTimer);
+  savedHideTimer = setTimeout(() => { saveState.value = 'idle'; }, 2500);
+};
+
+const autoSaveTheme = async () => {
+  saveState.value = 'saving';
+  try {
+    await updateTheme(form.theme_mode, form.theme_name, form.fixed_season);
+    markSaved();
+  } catch (e) {
+    console.error(e);
+    saveState.value = 'idle';
+    toast.error('Erreur lors de la mise à jour du thème.');
+  }
+};
+
+const autoSavePreferences = async () => {
+  setEffectsEnabled(form.enable_theme_effects);
+  saveState.value = 'saving';
+  try {
+    await axios.put('/api/user/preferences', {
+      rating_system: form.rating_system,
+      reading_goal_annual: form.reading_goal_annual,
+      enable_theme_effects: form.enable_theme_effects,
+    });
+    markSaved();
+  } catch (e) {
+    console.error(e);
+    saveState.value = 'idle';
+    toast.error('Erreur lors de la sauvegarde des préférences.');
+  }
+};
+
+const debouncedSavePreferences = () => {
+  clearTimeout(goalTimer);
+  goalTimer = setTimeout(() => {
+    autoSavePreferences();
+  }, 500);
+};
 
 const form = reactive({
   rating_system: '20_points',
   reading_goal_annual: null,
   theme_mode: 'auto',
   theme_name: 'grimoire',
-  fixed_season: 'printemps'
+  fixed_season: 'printemps',
+  enable_theme_effects: true,
 });
 
 const ratingOptions = [
@@ -125,9 +193,12 @@ const ratingOptions = [
 
 onMounted(async () => {
   try {
+    loadTaxonomies();
     const res = await axios.get('/api/user/preferences');
     form.rating_system = res.data.rating_system || '20_points';
     form.reading_goal_annual = res.data.reading_goal_annual;
+    form.enable_theme_effects = res.data.enable_theme_effects ?? true;
+    setEffectsEnabled(form.enable_theme_effects);
     
     // On récupère aussi les infos de thème si elles y sont, ou on refait un appel spécifique
     const themeRes = await axios.get('/api/theme');
@@ -142,26 +213,7 @@ onMounted(async () => {
   }
 });
 
-const save = async () => {
-  isSaving.value = true;
-  savedMsg.value = '';
-  try {
-    await axios.put('/api/user/preferences', {
-      rating_system: form.rating_system,
-      reading_goal_annual: form.reading_goal_annual,
-    });
-    
-    await updateTheme(form.theme_mode, form.theme_name, form.fixed_season);
-
-    savedMsg.value = '✅ Préférences sauvegardées !';
-    setTimeout(() => { savedMsg.value = ''; }, 3000);
-  } catch (e) {
-    console.error(e);
-    savedMsg.value = '❌ Erreur lors de la sauvegarde.';
-  } finally {
-    isSaving.value = false;
-  }
-};
+// Auto-save géré en direct via autoSaveTheme / autoSavePreferences / debouncedSavePreferences
 </script>
 
 <style scoped>
@@ -205,14 +257,89 @@ const save = async () => {
 .goal-input:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-light); }
 .goal-suffix { font-size: 1rem; color: var(--color-text-muted); }
 
-/* Save */
-.save-section { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
-.btn-save {
-  padding: 0.7rem 2rem; background: var(--color-primary); color: #fff;
-  border: none; border-radius: 8px; font-size: 1rem; font-weight: 600;
-  cursor: pointer; transition: background 0.2s;
+/* Autosave status */
+.autosave-status { min-height: 2rem; display: flex; align-items: center; margin-top: 0.5rem; }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.92rem; font-weight: 600; padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
 }
-.btn-save:hover:not(:disabled) { filter: brightness(0.9); }
-.btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
-.saved-msg { font-size: 0.95rem; font-weight: 600; color: var(--color-primary); }
+.status-pill.saving { background: var(--color-primary-light); color: var(--color-primary); }
+.status-pill.saved { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.effects-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  cursor: pointer;
+  margin-top: 0.35rem;
+}
+.effects-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.effects-toggle-text strong { font-size: 0.96rem; color: var(--color-text); }
+.effects-toggle-text small { font-size: 0.84rem; color: var(--color-text-muted); }
+
+.custom-switch {
+  width: 40px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--color-border);
+  position: relative;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+.custom-switch.checked { background: var(--color-primary); }
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.custom-switch.checked .switch-thumb { transform: translateX(18px); }
+
+.taxo-manager-list { display: flex; flex-direction: column; gap: 1rem; }
+.taxo-manager-block { display: flex; flex-direction: column; gap: 0.45rem; }
+.taxo-cat-label { font-weight: 700; font-size: 0.92rem; color: var(--color-text); }
+.custom-tags-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.custom-tag-pill {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.6rem; border-radius: 9999px;
+  background: var(--color-primary-light); color: var(--color-primary);
+  font-size: 0.82rem; font-weight: 600;
+}
+.custom-tag-pill button {
+  background: transparent; border: none; color: inherit; display: inline-flex; align-items: center; padding: 0;
+}
+.taxo-add-row { display: flex; gap: 0.5rem; }
+.taxo-add-row input {
+  flex: 1; padding: 0.48rem 0.75rem; border-radius: 8px;
+  border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text);
+  font-size: 0.92rem;
+}
+.btn-taxo-add {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.48rem 0.9rem; border-radius: 8px;
+  border: 1px solid var(--color-primary); background: transparent; color: var(--color-primary);
+  font-size: 0.88rem; font-weight: 700;
+}
+.btn-taxo-add:hover { background: var(--color-primary); color: #ffffff; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 </style>

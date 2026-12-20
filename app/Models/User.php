@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'role', 'rating_system', 'reading_goal_annual', 'theme_preference', 'theme_mode', 'theme_name', 'fixed_season'])]
+#[Fillable(['name', 'email', 'password', 'role', 'rating_system', 'reading_goal_annual', 'theme_preference', 'theme_mode', 'theme_name', 'fixed_season', 'dashboard_widgets', 'enable_theme_effects', 'custom_taxonomies'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -58,6 +58,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'dashboard_widgets' => 'array',
+            'enable_theme_effects' => 'boolean',
+            'custom_taxonomies' => 'array',
         ];
     }
 

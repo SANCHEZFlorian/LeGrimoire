@@ -6,16 +6,16 @@ Application web pour enregistrer, évaluer et suivre ses lectures de livres au q
 
 ## 🛠️ Stack Technique
 
-- **Backend** : PHP 8.2+ / Laravel 11
-- **Frontend** : Vue.js 3, Tailwind CSS, Vite
-- **Base de données** : SQLite / MySQL
+- **Backend** : PHP 8.3+ / Laravel 13 (Sanctum)
+- **Frontend** : Vue.js 3, Vue Router 5, Tailwind CSS v4, Vite 8, Chart.js, Phosphor Icons
+- **Base de données** : MariaDB / MySQL (SQLite en mémoire pour les tests PHPUnit)
 
 ---
 
 ## 💻 1. Lancement en Local
 
 ### Prérequis
-- PHP 8.2+ & Composer
+- PHP 8.3+ & Composer
 - Node.js 20+ & npm
 
 ### Installation
@@ -24,12 +24,19 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed
+php artisan migrate
 php artisan storage:link
 
-# Lancement
+# (Optionnel) Compte de démonstration garni de 27 lectures & statistiques
+php artisan db:seed --class=DemoAccountSeeder
+# Identifiants démo : demo@carnet-lecture.test / DemoLecture2026!
+
+# Lancement en local
 php artisan serve
 npm run dev
+
+# Tests automatisés
+php artisan test
 ```
 
 ---

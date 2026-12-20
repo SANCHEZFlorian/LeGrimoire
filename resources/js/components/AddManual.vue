@@ -191,7 +191,7 @@
         <div class="form-row">
           <div class="form-group">
             <label>Date de parution de l'édition</label>
-            <input type="date" v-model="form.publication_date" />
+            <CustomDatePicker v-model="form.publication_date" placeholder="Date de parution" />
           </div>
 
           <div class="form-group">
@@ -273,18 +273,18 @@
           </div>
           <div class="form-group">
             <label>Date de début de lecture</label>
-            <input type="date" v-model="form.start_date" />
+            <CustomDatePicker v-model="form.start_date" placeholder="Début de lecture" />
           </div>
         </div>
 
         <div class="form-row" v-if="form.status === 'finished'">
           <div class="form-group">
             <label>Date de début</label>
-            <input type="date" v-model="form.start_date" />
+            <CustomDatePicker v-model="form.start_date" placeholder="Début de lecture" />
           </div>
           <div class="form-group">
             <label>Date de fin (lecture terminée)</label>
-            <input type="date" v-model="form.end_date" />
+            <CustomDatePicker v-model="form.end_date" placeholder="Fin de lecture" />
           </div>
         </div>
       </div>
@@ -1049,9 +1049,10 @@ input:focus, textarea:focus {
   margin-top: 0.75rem;
 }
 
-@media (max-width: 600px) {
-  .form-row { flex-direction: column; gap: 0.75rem; }
+@media (max-width: 768px) {
+  .form-row { flex-direction: column; gap: 0.85rem; }
   .cover-buttons-group { flex-direction: column; }
   .form-actions-bar { flex-direction: column; }
+  .form-actions-bar button { width: 100%; justify-content: center; }
 }
 </style>

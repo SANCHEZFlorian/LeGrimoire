@@ -57,17 +57,24 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import Icon from './Shared/Icon.vue';
 
-const themes = ['grimoire', 'moderne', 'romantique', 'cottagecore', 'dark_academia', 'florale', 'nature', 'animaux'];
+const themes = ['grimoire', 'moderne', 'romantique', 'cottagecore', 'dark-academia', 'florale', 'nature', 'animaux'];
+const themeLabels = {
+  grimoire: 'Grimoire',
+  moderne: 'Moderne',
+  romantique: 'Romantique',
+  cottagecore: 'Cottagecore',
+  'dark-academia': 'Dark Academia',
+  florale: 'Florale',
+  nature: 'Nature',
+  animaux: 'Animaux',
+};
 const currentThemeIndex = ref(0);
 const progress = ref(0);
 const currentTheme = ref(themes[0]);
 
-let timer = null;
 let progressTimer = null;
 
-const formatThemeName = (theme) => {
-  return theme.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-};
+const formatThemeName = (theme) => themeLabels[theme] || theme;
 
 const changeTheme = () => {
   currentThemeIndex.value = (currentThemeIndex.value + 1) % themes.length;
@@ -77,9 +84,9 @@ const changeTheme = () => {
 };
 
 onMounted(() => {
-  // Choisir un thème aléatoire au démarrage
-  currentThemeIndex.value = Math.floor(Math.random() * themes.length);
-  currentTheme.value = themes[currentThemeIndex.value];
+  // Démarrer sur le thème Grimoire par défaut
+  currentThemeIndex.value = 0;
+  currentTheme.value = themes[0];
   document.documentElement.setAttribute('data-theme', currentTheme.value);
 
   // Mettre à jour la barre de progression (toutes les 100ms)
@@ -93,8 +100,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   clearInterval(progressTimer);
-  // Optionnel: On pourrait réinitialiser au thème par défaut s'ils naviguent ailleurs,
-  // mais app.js ou useTheme le fera.
+  // Restaurer le thème Grimoire par défaut en quittant la landing
+  document.documentElement.setAttribute('data-theme', 'grimoire');
 });
 </script>
 
@@ -204,9 +211,10 @@ onUnmounted(() => {
 }
 
 .ink-btn:not(.secondary):hover {
-  background-color: var(--color-primary-light);
+  background-color: var(--color-primary-hover, var(--color-primary));
+  border-color: var(--color-primary-hover, var(--color-primary));
   transform: translateY(-2px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .ink-btn.secondary {
@@ -289,10 +297,10 @@ onUnmounted(() => {
   }
   
   .theme-timer {
-    top: auto;
-    bottom: 1rem;
-    right: 50%;
-    transform: translateX(50%);
+    position: static;
+    margin-bottom: 1.5rem;
+    transform: none;
+    align-self: center;
   }
 }
 </style>

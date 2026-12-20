@@ -52,6 +52,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import html2canvas from 'html2canvas';
+import { toast } from '../../composables/useFeedback';
 import Icon from '../Shared/Icon.vue';
 
 const props = defineProps({
@@ -95,7 +96,7 @@ const exportToImage = async () => {
     link.click();
   } catch (error) {
     console.error("Erreur lors de l'export PNG", error);
-    alert("Une erreur est survenue lors de la création de l'image.");
+    toast.error("Une erreur est survenue lors de la création de l'image.");
   } finally {
     isExporting.value = false;
   }

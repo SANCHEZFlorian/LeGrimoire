@@ -114,11 +114,11 @@
               <div class="form-row">
                 <div class="form-group">
                   <label>Date de début</label>
-                  <input type="date" v-model="localReading.start_date" />
+                  <CustomDatePicker v-model="localReading.start_date" placeholder="Date de début" />
                 </div>
                 <div class="form-group">
                   <label>Date de fin</label>
-                  <input type="date" v-model="localReading.end_date" />
+                  <CustomDatePicker v-model="localReading.end_date" placeholder="Date de fin" />
                 </div>
               </div>
 
@@ -169,6 +169,53 @@
                 </div>
               </div>
 
+              <!-- Personnage préféré, Prix & Lien d'achat (optionnels) -->
+              <div class="form-row">
+                <div class="form-group">
+                  <label><Icon name="PhUserFocus" weight="duotone" /> Personnage préféré</label>
+                  <input type="text" v-model="localReading.favorite_character" placeholder="Ex: Paul Atréides, Ophélie..." />
+                </div>
+                <div class="form-group">
+                  <label><Icon name="PhCurrencyEur" weight="duotone" /> Prix (€)</label>
+                  <input type="number" step="0.01" min="0" v-model.number="localReading.price" placeholder="Ex: 19.90" />
+                </div>
+              </div>
+
+              <div class="form-group" v-if="localReading.status === 'wishlist' || localReading.purchase_url">
+                <label><Icon name="PhShoppingBag" weight="duotone" /> Lien d'achat (Wishlist)</label>
+                <input type="url" v-model="localReading.purchase_url" placeholder="https://..." />
+              </div>
+
+              <!-- Sous-genres, Époque, Type d'ouvrage & Ambiances (éditables) -->
+              <details class="taxonomy-details">
+                <summary>
+                  <Icon name="PhTag" weight="duotone" size="16" />
+                  Sous-genres, Époque, Type d'ouvrage & Moods (personnalisables)
+                </summary>
+                <div class="taxonomy-body">
+                  <div class="form-group">
+                    <label>Sous-genres / Sous-types</label>
+                    <TagPicker v-model="localReading.sub_genres" category="sub_genres" :multiple="true" addPlaceholder="Ajouter un sous-genre (ex: Romantasy, Dark Romance)..." />
+                  </div>
+                  <div class="form-group">
+                    <label>Époque / Univers temporel</label>
+                    <TagPicker v-model="localReading.era" category="eras" :multiple="false" addPlaceholder="Ajouter une époque (ex: Belle Époque, Victorien)..." />
+                  </div>
+                  <div class="form-group">
+                    <label>Type d'ouvrage</label>
+                    <TagPicker v-model="localReading.story_type" category="story_types" :multiple="false" addPlaceholder="Ajouter un type (ex: Webtoon, Fanfiction)..." />
+                  </div>
+                  <div class="form-group">
+                    <label>Ambiances / Moods</label>
+                    <TagPicker v-model="localReading.moods" category="moods" :multiple="true" addPlaceholder="Ajouter un mood (ex: Feel-good, Mélancolique)..." />
+                  </div>
+                  <div class="form-group">
+                    <label>Tropes</label>
+                    <TagPicker v-model="localReading.tropes" category="tropes" :multiple="true" addPlaceholder="Ajouter un trope..." />
+                  </div>
+                </div>
+              </details>
+
               <!-- Résumé de l'édition -->
               <div class="form-group" v-if="getEditionSummary()">
                 <label class="summary-label">Résumé de l'édition (4ème de couverture) :</label>
@@ -179,7 +226,7 @@
               <div class="form-row toggles-row">
                 <label class="toggle-label">
                   <input type="checkbox" v-model="localReading.is_favorite" />
-                  <Icon name="PhHeart" weight="fill" style="color: var(--color-accent, #ef4444)" /> Coup de cœur (Favori)
+                  <Icon name="PhHeart" weight="fill" style="color: #e11d48" /> Coup de cœur (Favori)
                 </label>
                 <label class="toggle-label" v-if="localReading.status === 'wishlist'">
                   <input type="checkbox" v-model="localReading.is_bought" />
@@ -195,8 +242,15 @@
                 <button type="button" class="btn-delete" @click="deleteReading">
                   <Icon name="PhTrash" weight="bold" /> Supprimer de mon carnet
                 </button>
-                <button type="submit" class="btn-save" :disabled="isSaving">
-                  <Icon name="PhFloppyDisk" weight="duotone" /> {{ isSaving ? 'Sauvegarde...' : 'Sauvegarder' }}
+                <button
+                  v-if="['finished', 'past_read'].includes(localReading.status)"
+                  type="button"
+                  class="btn-reread"
+                  :disabled="isStartingReread"
+                  @click="startReread"
+                >
+                  <Icon name="PhArrowsClockwise" weight="bold" />
+                  {{ isStartingReread ? 'Création...' : 'Relire ce livre' }}
                 </button>
               </div>
             </form>
@@ -227,6 +281,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import axios from 'axios';
+import { toast, confirmAction } from '../../composables/useFeedback';
 import RatingInput from './RatingInput.vue';
 import SpiceRating from './SpiceRating.vue';
 import Icon from './Icon.vue';
@@ -234,7 +289,7 @@ import CustomSelect from './CustomSelect.vue';
 import EditWorkModal from '../Catalog/EditWorkModal.vue';
 import EditEditionModal from '../Catalog/EditEditionModal.vue';
 
-const placeholderCover = 'https://via.placeholder.com/128x192.png?text=Pas+de+couverture';
+const placeholderCover = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='192' viewBox='0 0 128 192'><rect width='128' height='192' rx='6' fill='%232c1e16'/><rect x='8' y='8' width='112' height='176' rx='4' fill='none' stroke='%23b8860b' stroke-opacity='0.5'/><text x='64' y='100' text-anchor='middle' fill='%23faf6ee' font-family='Georgia,serif' font-size='12'>Couverture</text></svg>";
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -248,11 +303,19 @@ const localReading = ref(null);
 const localQuotes = ref([]);
 const localMoments = ref([]);
 const isSaving = ref(false);
+const isStartingReread = ref(false);
+const saveState = ref('idle'); // 'idle' | 'saving' | 'saved'
+let isHydrating = false;
+let autoSaveTimer = null;
+let savedHideTimer = null;
 
 const editWorkOpen = ref(false);
 const editEditionOpen = ref(false);
 
 watch(() => props.reading, (newVal) => {
+  isHydrating = true;
+  clearTimeout(autoSaveTimer);
+  saveState.value = 'idle';
   if (newVal) {
     localReading.value = JSON.parse(JSON.stringify(newVal));
     if (localReading.value.start_date) {
@@ -278,7 +341,21 @@ watch(() => props.reading, (newVal) => {
     localQuotes.value = [];
     localMoments.value = [];
   }
+  setTimeout(() => { isHydrating = false; }, 60);
 }, { immediate: true });
+
+watch(
+  [localReading, localQuotes, localMoments],
+  () => {
+    if (isHydrating || !props.visible || !localReading.value?.id) return;
+    clearTimeout(autoSaveTimer);
+    saveState.value = 'saving';
+    autoSaveTimer = setTimeout(() => {
+      save(false);
+    }, 550);
+  },
+  { deep: true }
+);
 
 const getWorkTitle = () => localReading.value?.work?.title || localReading.value?.book?.title || 'Titre inconnu';
 const getWorkAuthor = () => localReading.value?.work?.author || localReading.value?.book?.author || 'Auteur inconnu';
@@ -335,17 +412,18 @@ const onEditionUpdated = (updatedEdition) => {
   emit('saved', localReading.value);
 };
 
-const save = async () => {
+const save = async (closeAfter = false) => {
   if (!localReading.value || isSaving.value) return;
   isSaving.value = true;
+  saveState.value = 'saving';
 
   try {
     const payload = {
       status: localReading.value.status,
       current_page: localReading.value.current_page,
       pages_count: localReading.value.pages_count ? parseInt(localReading.value.pages_count) : null,
-      start_date: localReading.value.start_date,
-      end_date: localReading.value.end_date,
+      start_date: localReading.value.start_date || null,
+      end_date: localReading.value.end_date || null,
       rating: localReading.value.rating,
       spice_rating: localReading.value.spice_rating,
       review: localReading.value.review,
@@ -362,28 +440,73 @@ const save = async () => {
       is_reread: localReading.value.is_reread,
       is_dnf: localReading.value.is_dnf,
       story_type: localReading.value.story_type,
+      sub_genres: Array.isArray(localReading.value.sub_genres) ? localReading.value.sub_genres : [],
+      era: localReading.value.era || null,
+      moods: Array.isArray(localReading.value.moods) ? localReading.value.moods : [],
+      tropes: Array.isArray(localReading.value.tropes) ? localReading.value.tropes : [],
+      price: localReading.value.price !== '' && localReading.value.price != null ? Number(localReading.value.price) : null,
+      purchase_url: localReading.value.purchase_url || null,
+      favorite_character: localReading.value.favorite_character || null,
     };
 
     const response = await axios.put(`/api/readings/${localReading.value.id}`, payload);
+    saveState.value = 'saved';
+    clearTimeout(savedHideTimer);
+    savedHideTimer = setTimeout(() => { saveState.value = 'idle'; }, 2500);
     emit('saved', response.data);
-    emit('close');
+    if (closeAfter) emit('close');
   } catch (error) {
     console.error("Erreur lors de la sauvegarde", error);
-    alert("Une erreur est survenue lors de la sauvegarde.");
+    saveState.value = 'idle';
+    toast.error("Une erreur est survenue lors de la sauvegarde.");
   } finally {
     isSaving.value = false;
   }
 };
 
+const startReread = async () => {
+  if (!localReading.value || isStartingReread.value) return;
+  isStartingReread.value = true;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await axios.post('/api/readings', {
+      work_id: localReading.value.work_id || localReading.value.work?.id,
+      edition_id: localReading.value.edition_id || localReading.value.edition?.id,
+      format: localReading.value.format || localReading.value.edition?.format || 'Broché',
+      pages_count: localReading.value.pages_count || localReading.value.book?.pages_count || null,
+      status: 'reading',
+      current_page: 0,
+      start_date: today,
+      is_reread: true,
+      is_bought: true,
+    });
+    toast.success(`Relecture de « ${getWorkTitle()} » démarrée ! Les pages seront bien comptabilisées.`);
+    emit('saved', res.data);
+    emit('close');
+  } catch (e) {
+    console.error('Erreur création relecture', e);
+    toast.error('Impossible de démarrer une relecture.');
+  } finally {
+    isStartingReread.value = false;
+  }
+};
+
 const deleteReading = async () => {
-  if (!confirm("Voulez-vous vraiment retirer cet ouvrage de votre bibliothèque ?")) return;
+  const confirmed = await confirmAction({
+    title: 'Retirer de la bibliothèque',
+    message: 'Voulez-vous vraiment retirer cet ouvrage de votre bibliothèque ?',
+    confirmLabel: 'Retirer',
+    variant: 'danger',
+  });
+  if (!confirmed) return;
   try {
     await axios.delete(`/api/readings/${localReading.value.id}`);
+    toast.success('Ouvrage retiré de votre bibliothèque.');
     emit('deleted', localReading.value.id);
     emit('close');
   } catch (error) {
     console.error("Erreur suppression", error);
-    alert("Erreur lors de la suppression.");
+    toast.error("Erreur lors de la suppression.");
   }
 };
 </script>
@@ -534,6 +657,7 @@ const deleteReading = async () => {
   align-items: flex-start;
   gap: 1rem;
   margin-bottom: 0.2rem;
+  padding-right: 2.75rem;
 }
 
 .btn-edit-work-quick {
@@ -676,17 +800,26 @@ const deleteReading = async () => {
 
 .toggles-row {
   flex-wrap: wrap;
-  gap: 1.5rem;
+  gap: 0.75rem;
 }
 
 .toggle-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--color-text);
+  font-size: 0.94rem;
+  font-weight: 600;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.toggle-label:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
 .form-actions {
@@ -782,4 +915,68 @@ const deleteReading = async () => {
     width: 150px;
   }
 }
+.taxonomy-details {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  padding: 0.7rem 0.9rem;
+}
+.taxonomy-details summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.taxonomy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.btn-reread {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+.btn-reread:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+.btn-reread:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.autosave-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.as-saving {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  color: var(--color-primary);
+}
+.as-saved {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  color: #15803d;
+}
+.as-idle {
+  color: var(--color-text-muted);
+  font-style: italic;
+  font-weight: 500;
+}
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 </style>

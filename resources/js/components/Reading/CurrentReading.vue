@@ -185,6 +185,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import axios from 'axios';
+import { toast } from '../../composables/useFeedback';
 import BookDetailModal from '../Shared/BookDetailModal.vue';
 import Icon from '../Shared/Icon.vue';
 
@@ -285,7 +286,7 @@ const saveReading = async (reading) => {
     setTimeout(() => { saved[reading.id] = false; }, 2500);
   } catch (e) {
     console.error(e);
-    alert('Erreur lors de la sauvegarde.');
+    toast.error('Erreur lors de la sauvegarde.');
   } finally {
     saving[reading.id] = false;
   }

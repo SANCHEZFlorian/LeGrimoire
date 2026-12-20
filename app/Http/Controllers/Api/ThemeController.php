@@ -28,7 +28,7 @@ class ThemeController extends Controller
         }
 
         $activeSeason = $currentSeason;
-        if ($mode === 'fixed') {
+        if (in_array($mode, ['fixed', 'chronicle_auto'], true)) {
             $activeSeason = $fixedSeason ?? $currentSeason;
         }
 

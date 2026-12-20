@@ -39,6 +39,12 @@ class Reading extends Model
         'is_reread',
         'is_dnf',
         'story_type',
+        'price',
+        'purchase_url',
+        'favorite_character',
+        'sub_genres',
+        'era',
+        'moods',
     ];
 
     protected $casts = [
@@ -55,6 +61,9 @@ class Reading extends Model
         'reading_time_minutes' => 'integer',
         'is_reread' => 'boolean',
         'is_dnf' => 'boolean',
+        'price' => 'float',
+        'sub_genres' => 'array',
+        'moods' => 'array',
     ];
 
     protected $appends = ['book'];
