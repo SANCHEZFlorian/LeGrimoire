@@ -41,19 +41,6 @@ const bgImage = computed(() => {
   if (theme === 'grimoire') {
     return `/images/themes/grimoire/bg-${season}.webp`;
   }
-  // Overrides propres pour les anciens fonds qui contenaient du texte/UI
-  if (theme === 'romantique' && season === 'printemps') {
-    return '/images/themes/florale_bg_printemps.jpg';
-  }
-  if (theme === 'cottagecore' && season === 'printemps') {
-    return '/images/themes/nature_bg_printemps.jpg';
-  }
-  if (theme === 'moderne' && season === 'printemps') {
-    return '/images/themes/moderne_bg_printemps_clean.svg';
-  }
-  if (theme === 'moderne' && season === 'hiver') {
-    return '/images/themes/moderne_bg_hiver_clean.svg';
-  }
   if (jpgThemes.has(theme)) {
     return `/images/themes/${theme}_bg_${season}.jpg`;
   }

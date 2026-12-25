@@ -15,17 +15,15 @@ Journal de bord personnel et suivi des lectures (notes, avis, citations).
 
 ## 🎯 En cours
 
-- [ ] **Régénérer 4 fonds thématiques dédiés (dès retour du quota d'images IA)** :
-  - `romantique_bg_printemps.jpg` (actuellement remplacé temporairement par `florale_bg_printemps.jpg`)
-  - `cottagecore_bg_printemps.jpg` (actuellement remplacé temporairement par `nature_bg_printemps.jpg`)
-  - `moderne_bg_printemps.jpg` (actuellement remplacé temporairement par `moderne_bg_printemps_clean.svg`)
-  - `moderne_bg_hiver.jpg` (actuellement remplacé temporairement par `moderne_bg_hiver_clean.svg`)
 - [ ] **Revue des Thèmes & Audit Visuel Manuel (Florian)** :
   - Validation visuelle finale des 8 palettes thématiques (Grimoire par défaut, Moderne, Dark Academia, Cottagecore, etc.)
 - [ ] **Tests Frontend (Vitest)** : installer `vitest`, `@vue/test-utils` et `jsdom` (après validation) et écrire des tests unitaires composants
 - [ ] Passerelle éventuelle avec BookBot
 
 ## ✅ Terminé
+
+- [x] **Régénération des 4 fonds thématiques dédiés (`public/images/themes/` & `ThemeDecorations.vue`)** :
+  - `romantique_bg_printemps.jpg`, `cottagecore_bg_printemps.jpg`, `moderne_bg_printemps.jpg` et `moderne_bg_hiver.jpg` régénérés en 16:9 sans texte ni élément d'interface, et suppression des 4 overrides temporaires dans `ThemeDecorations.vue`.
 
 - [x] **Relectures multi-sessions, Tri 3-clics, Graphiques Chart.js & Chronique Horizontale** :
   - [x] **Relectures (`ReadingController.php`, `BookDetailModal.vue`)** : autorisation des entrées multiples avec `is_reread: true` (double comptage des livres et des pages par mois/année) + bouton « Relire ce livre » sur les livres terminés + test PHPUnit dédié.
